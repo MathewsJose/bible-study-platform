@@ -4,6 +4,7 @@ namespace App\Interfaces\Http\Controllers;
 
 use App\Application\Teachings\Services\TeachingsService;
 use App\Http\Controllers\Controller;
+use App\Infrastructure\Knowledge\Http\KnowledgeServiceException;
 use App\Interfaces\Http\Responses\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,12 +28,26 @@ class TeachingsController extends Controller
             return ApiResponse::error('Invalid teachings request.', 400, $validator->errors());
         }
 
-        return ApiResponse::success($this->teachingsService->getTeachings(
-            language: strtolower((string) $request->query('language', config('bible.default_language', 'en'))),
-            version: strtolower((string) $request->query('version', config('bible.default_version', 'drb'))),
-            book: (string) $request->query('book'),
-            chapter: (int) $request->query('chapter'),
-            verse: $request->query->has('verse') ? (int) $request->query('verse') : null
-        ));
+        try {
+            return ApiResponse::success($this->teachingsService->getTeachings(
+                language: strtolower((string) $request->query('language', config('bible.default_language', 'en'))),
+                version: strtolower((string) $request->query('version', config('bible.default_version', 'drb'))),
+                book: (string) $request->query('book'),
+                chapter: (int) $request->query('chapter'),
+                verse: $request->query->has('verse') ? (int) $request->query('verse') : null
+            ));
+        } catch (KnowledgeServiceException $exception) {
+            $status = $this->publicStatus($exception->statusCode);
+
+            return ApiResponse::error(
+                $status >= 500 ? 'Knowledge service unavailable.' : 'Knowledge service request failed.',
+                $status
+            );
+        }
+    }
+
+    private function publicStatus(int $status): int
+    {
+        return $status === 400 || $status === 422 ? 400 : 503;
     }
 }

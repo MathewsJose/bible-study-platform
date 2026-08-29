@@ -44,7 +44,7 @@ final class KnowledgeController extends Controller
 
     public function reference(Request $request, string $reference): JsonResponse
     {
-        return $this->respond(fn () => $this->knowledge->resolveReference(urldecode($reference), $this->requestId($request)));
+        return $this->respond(fn () => $this->knowledge->resolveReference(urldecode($reference), [], $this->requestId($request)));
     }
 
     public function related(Request $request, string $document): JsonResponse

@@ -52,6 +52,10 @@ class StudyService
             'version' => $bible->version,
             'language' => $bible->language,
             'verses' => $bible->verses,
+            'sourceName' => $bible->sourceName,
+            'sourceType' => $bible->sourceType,
+            'reference' => $bible->reference,
+            'metadata' => $bible->metadata,
         ];
     }
 

@@ -8,5 +8,8 @@ use App\Application\Knowledge\DTOs\KnowledgeServiceResult;
 
 interface ReferenceResolutionContract
 {
-    public function resolveReference(string $reference, ?string $requestId = null): KnowledgeServiceResult;
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function resolveReference(string $reference, array $filters = [], ?string $requestId = null): KnowledgeServiceResult;
 }

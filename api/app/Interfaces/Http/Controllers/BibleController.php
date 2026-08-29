@@ -4,10 +4,11 @@ namespace App\Interfaces\Http\Controllers;
 
 use App\Application\Bible\Services\BibleService;
 use App\Application\Bible\UseCases\GetVerseUseCase;
-use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
 use App\Http\Controllers\Controller;
+use App\Infrastructure\Knowledge\Http\KnowledgeServiceException;
 use App\Interfaces\Http\Responses\ApiResponse;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
 class BibleController extends Controller
@@ -30,12 +31,21 @@ class BibleController extends Controller
             return ApiResponse::error('Invalid bible chapter request.', 400, $validator->errors());
         }
 
-        $chapter = $this->bibleService->getBibleChapter(
-            language: strtolower((string) $request->query('language', config('bible.default_language', 'en'))),
-            version: strtolower((string) $request->query('version', config('bible.default_version', 'drb'))),
-            book: (string) $request->query('book'),
-            chapter: (int) $request->query('chapter')
-        );
+        try {
+            $chapter = $this->bibleService->getBibleChapter(
+                language: strtolower((string) $request->query('language', config('bible.default_language', 'en'))),
+                version: strtolower((string) $request->query('version', config('bible.default_version', 'drb'))),
+                book: (string) $request->query('book'),
+                chapter: (int) $request->query('chapter')
+            );
+        } catch (KnowledgeServiceException $exception) {
+            $status = $this->publicStatus($exception->statusCode);
+
+            return ApiResponse::error(
+                $status >= 500 ? 'Knowledge service unavailable.' : 'Knowledge service request failed.',
+                $status
+            );
+        }
 
         if ($chapter === null) {
             return ApiResponse::error('Bible chapter not found.', 404);
@@ -48,10 +58,19 @@ class BibleController extends Controller
     {
         $verseDTO = $this->useCase->execute($book, (int) $chapter, (int) $verse);
 
-        if (!$verseDTO) {
+        if (! $verseDTO) {
             return ApiResponse::error('Verse not found.', 404);
         }
 
         return ApiResponse::success($verseDTO);
+    }
+
+    private function publicStatus(int $status): int
+    {
+        return match (true) {
+            $status === 404 => 404,
+            $status === 400 || $status === 422 => 400,
+            default => 503,
+        };
     }
 }

@@ -26,6 +26,7 @@ services:
       - DB_DATABASE=bible_auth
       - DB_USERNAME=app
       - DB_PASSWORD=secret
+      - KNOWLEDGE_SERVICE_URL=http://knowledge-documents
     expose:
       - "9000"
     depends_on:
@@ -35,6 +36,7 @@ services:
       bible-net:
         aliases:
           - app
+      knowledge-documents:
 
   mongo:
     image: mongo:6.0
@@ -82,3 +84,6 @@ volumes:
 networks:
   bible-net:
     driver: bridge
+  knowledge-documents:
+    external: true
+    name: knowledge_documents_knowledge

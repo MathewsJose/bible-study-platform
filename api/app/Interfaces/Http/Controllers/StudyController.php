@@ -4,6 +4,7 @@ namespace App\Interfaces\Http\Controllers;
 
 use App\Application\Study\Services\StudyService;
 use App\Http\Controllers\Controller;
+use App\Infrastructure\Knowledge\Http\KnowledgeServiceException;
 use App\Interfaces\Http\Responses\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,19 +28,33 @@ class StudyController extends Controller
             return ApiResponse::error('Invalid study request.', 400, $validator->errors());
         }
 
-        $payload = $this->studyService->getStudyPayload(
-            language: strtolower((string) $request->query('language', config('bible.default_language', 'en'))),
-            version: strtolower((string) $request->query('version', config('bible.default_version', 'drb'))),
-            book: (string) $request->query('book'),
-            chapter: (int) $request->query('chapter'),
-            verse: $request->query->has('verse') ? (int) $request->query('verse') : null
-        );
+        try {
+            $payload = $this->studyService->getStudyPayload(
+                language: strtolower((string) $request->query('language', config('bible.default_language', 'en'))),
+                version: strtolower((string) $request->query('version', config('bible.default_version', 'drb'))),
+                book: (string) $request->query('book'),
+                chapter: (int) $request->query('chapter'),
+                verse: $request->query->has('verse') ? (int) $request->query('verse') : null
+            );
+        } catch (KnowledgeServiceException $exception) {
+            $status = $this->publicStatus($exception->statusCode);
+
+            return ApiResponse::error(
+                $status >= 500 ? 'Knowledge service unavailable.' : 'Knowledge service request failed.',
+                $status
+            );
+        }
 
         if ($payload === null) {
             return ApiResponse::error('Bible chapter not found.', 404);
         }
 
         return ApiResponse::success($payload);
+    }
+
+    private function publicStatus(int $status): int
+    {
+        return $status === 400 || $status === 422 ? 400 : 503;
     }
 
     public function showVerse(Request $request, string $book, string $chapter, string $verse): JsonResponse

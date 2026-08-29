@@ -3,12 +3,17 @@
 namespace App\Application\Bible\Services;
 
 use App\Application\Bible\DTOs\BibleChapterDTO;
-use App\Domain\Bible\Repositories\VerseRepositoryInterface;
-use Illuminate\Support\Facades\Cache;
+use App\Application\Knowledge\Contracts\KnowledgeServiceClientInterface;
+use App\Infrastructure\Knowledge\Http\KnowledgeServiceException;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 
 class BibleService
 {
-    public function __construct(private readonly VerseRepositoryInterface $repository) {}
+    public function __construct(
+        private readonly KnowledgeServiceClientInterface $knowledge,
+        private readonly ScriptureReferenceBuilder $references
+    ) {}
 
     public function getBibleChapter(
         string $language,
@@ -16,14 +21,27 @@ class BibleService
         string $book,
         int $chapter
     ): ?BibleChapterDTO {
-        $normalizedBook = $this->normalizeBook($book);
-        $payload = Cache::remember(
-            $this->cacheKey($language, $version, $normalizedBook, $chapter),
-            now()->addHours(12),
-            fn (): array => $this->buildPayload($language, $version, $normalizedBook, $chapter)
-        );
+        $normalizedBook = $this->references->normalizedBook($book);
+        $reference = $this->references->chapterReference($book, $chapter);
 
-        if ($payload['verses'] === []) {
+        try {
+            $result = $this->knowledge->resolveReference($reference, [
+                'source_type' => 'bible_chapter',
+                'translation' => $this->translation($version),
+            ]);
+        } catch (KnowledgeServiceException $exception) {
+            if ($exception->statusCode === 404) {
+                return null;
+            }
+
+            throw $exception;
+        }
+
+        $document = (array) Arr::get($result->data, 'document', []);
+        $metadata = (array) ($document['metadata'] ?? []);
+        $verses = $this->verses($document);
+
+        if ($verses === []) {
             return null;
         }
 
@@ -32,35 +50,64 @@ class BibleService
             chapter: $chapter,
             version: $version,
             language: $language,
-            verses: $payload['verses']
+            verses: $verses,
+            sourceName: (string) ($document['source_name'] ?? ''),
+            sourceType: (string) ($document['source_type'] ?? ''),
+            reference: (string) ($document['reference'] ?? $reference),
+            metadata: [
+                'source_name' => (string) ($document['source_name'] ?? ''),
+                'source_type' => (string) ($document['source_type'] ?? ''),
+                'reference' => (string) ($document['reference'] ?? $reference),
+                'translation' => (string) ($metadata['translation'] ?? $version),
+                'license' => $metadata['license'] ?? null,
+                'source_url' => $metadata['source_url'] ?? null,
+            ]
         );
     }
 
-    private function normalizeBook(string $book): string
+    /**
+     * @param  array<string, mixed>  $document
+     * @return array<int, array<string, mixed>>
+     */
+    private function verses(array $document): array
     {
-        return strtolower(trim($book));
+        $metadataVerses = (array) Arr::get($document, 'metadata.verses', []);
+
+        if ($metadataVerses !== []) {
+            return array_values(array_map(
+                static fn (array $verse): array => [
+                    'verse' => (int) ($verse['verse'] ?? 0),
+                    'text' => (string) ($verse['text'] ?? ''),
+                    'reference' => (string) ($verse['reference'] ?? ''),
+                ],
+                array_filter($metadataVerses, 'is_array')
+            ));
+        }
+
+        return $this->parseChapterContent((string) ($document['content'] ?? ''));
     }
 
     /**
-     * @return array{verses: array<int, array{verse: int, text: string}>}
+     * @return array<int, array{verse: int, text: string}>
      */
-    private function buildPayload(string $language, string $version, string $book, int $chapter): array
+    private function parseChapterContent(string $content): array
     {
-        $verses = $this->repository->findChapter($book, $chapter, $language, $version);
+        preg_match_all('/\[(\d+)\]\s*(.*?)(?=\s*\[\d+\]\s*|$)/s', $content, $matches, PREG_SET_ORDER);
 
-        return [
-            'verses' => array_map(
-                fn ($verse): array => [
-                    'verse' => $verse->verse,
-                    'text' => $verse->text,
-                ],
-                $verses
-            ),
-        ];
+        return array_values(array_map(
+            static fn (array $match): array => [
+                'verse' => (int) $match[1],
+                'text' => Str::of((string) $match[2])->squish()->toString(),
+            ],
+            $matches
+        ));
     }
 
-    private function cacheKey(string $language, string $version, string $book, int $chapter): string
+    private function translation(string $version): string
     {
-        return "bible:$language:$version:$book:$chapter";
+        return match (Str::of($version)->lower()->replace('-', '_')->toString()) {
+            'drb', 'douay', 'douay_rheims' => 'douay_rheims',
+            default => Str::of($version)->lower()->replace('-', '_')->toString(),
+        };
     }
 }

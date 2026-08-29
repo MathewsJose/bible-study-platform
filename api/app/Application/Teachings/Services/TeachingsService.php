@@ -2,14 +2,20 @@
 
 namespace App\Application\Teachings\Services;
 
+use App\Application\Bible\Services\ScriptureReferenceBuilder;
+use App\Application\Knowledge\Contracts\KnowledgeServiceClientInterface;
 use App\Application\Teachings\DTOs\ChurchTeachingDTO;
-use App\Domain\Teachings\Entities\ChurchTeaching;
-use App\Domain\Teachings\Repositories\ChurchTeachingRepositoryInterface;
-use Illuminate\Support\Facades\Cache;
+use App\Infrastructure\Knowledge\Http\KnowledgeServiceException;
+use Illuminate\Support\Arr;
 
 class TeachingsService
 {
-    public function __construct(private readonly ChurchTeachingRepositoryInterface $repository) {}
+    private const REQUESTED_SOURCE_TYPES = ['catechism', 'church_father', 'papal_document', 'council_document'];
+
+    public function __construct(
+        private readonly KnowledgeServiceClientInterface $knowledge,
+        private readonly ScriptureReferenceBuilder $references
+    ) {}
 
     public function getTeachings(
         string $language,
@@ -18,12 +24,16 @@ class TeachingsService
         int $chapter,
         ?int $verse = null
     ): ChurchTeachingDTO {
-        $normalizedBook = strtolower(trim($book));
-        $payload = Cache::remember(
-            $this->cacheKey($language, $version, $normalizedBook, $chapter, $verse),
-            now()->addHours(12),
-            fn (): array => $this->buildPayload($language, $version, $normalizedBook, $chapter, $verse)
+        $normalizedBook = $this->references->normalizedBook($book);
+        $documents = $this->retrieveDocuments(
+            reference: $verse === null
+                ? $this->references->chapterReference($book, $chapter)
+                : $this->references->verseReference($book, $chapter, $verse),
+            book: $this->references->canonicalBook($book),
+            chapter: $chapter,
+            language: $language,
         );
+        $payload = $this->buildPayload($documents);
 
         return new ChurchTeachingDTO(
             book: $normalizedBook,
@@ -35,89 +45,72 @@ class TeachingsService
     }
 
     /**
-     * @return array{teachings: array{summary: mixed, details: mixed, tradition: string, references: array}, items: array<int, string>}
+     * @return list<array<string, mixed>>
      */
-    private function buildPayload(string $language, string $version, string $book, int $chapter, ?int $verse): array
+    private function retrieveDocuments(string $reference, string $book, int $chapter, string $language): array
     {
-        if ($verse === null) {
-            $chapterTeachings = $this->repository->findChapter($language, $version, $book, $chapter);
-            $teaching = $chapterTeachings[0] ?? null;
+        try {
+            $result = $this->knowledge->retrieve([
+                'query' => $reference.' Catholic teaching doctrine',
+                'filters' => [
+                    'source_types' => self::REQUESTED_SOURCE_TYPES,
+                    'book' => $book,
+                    'chapter' => $chapter,
+                    'language' => $language,
+                    'tradition' => 'catholic',
+                ],
+                'top_k' => 5,
+                'context_limit' => 5,
+            ]);
+        } catch (KnowledgeServiceException $exception) {
+            if ($exception->statusCode === 404) {
+                return [];
+            }
 
-            return [
-                'teachings' => $this->buildTeachingsPayload($teaching),
-                'items' => $this->buildChapterItems($chapterTeachings),
-            ];
+            throw $exception;
         }
 
-        $teaching = $this->repository->findByReference($language, $version, $book, $chapter, $verse);
+        return array_values(array_filter(
+            (array) Arr::get($result->data, 'context', []),
+            'is_array'
+        ));
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $documents
+     * @return array{teachings: array<string, mixed>, items: array<int, string>}
+     */
+    private function buildPayload(array $documents): array
+    {
+        $first = $documents[0] ?? [];
+        $available = array_values(array_unique(array_filter(array_map(
+            static fn (array $document): string => (string) ($document['source_type'] ?? ''),
+            $documents
+        ))));
 
         return [
-            'teachings' => $this->buildTeachingsPayload($teaching),
-            'items' => $this->buildVerseItems($teaching),
+            'teachings' => [
+                'summary' => $first === [] ? null : (string) ($first['content'] ?? ''),
+                'details' => $first === [] ? null : (string) ($first['title'] ?? ''),
+                'tradition' => 'Catholic',
+                'references' => array_values(array_filter(array_map(
+                    static fn (array $document): array => [
+                        'reference' => (string) ($document['reference'] ?? ''),
+                        'source_name' => (string) ($document['source_name'] ?? ''),
+                        'source_type' => (string) ($document['source_type'] ?? ''),
+                    ],
+                    $documents
+                ), static fn (array $reference): bool => $reference['reference'] !== '')),
+                'availability' => [
+                    'requested' => self::REQUESTED_SOURCE_TYPES,
+                    'available' => $available,
+                    'unavailable' => array_values(array_diff(self::REQUESTED_SOURCE_TYPES, $available)),
+                ],
+            ],
+            'items' => array_values(array_filter(array_map(
+                static fn (array $document): string => (string) ($document['content'] ?? ''),
+                $documents
+            ))),
         ];
-    }
-
-    /**
-     * @param array<int, ChurchTeaching> $teachings
-     * @return array<int, string>
-     */
-    private function buildChapterItems(array $teachings): array
-    {
-        $items = [];
-
-        foreach ($teachings as $teaching) {
-            if ($teaching->summary !== null) {
-                $items[] = sprintf('Verse %d: %s', $teaching->verse, $teaching->summary);
-            }
-
-            if ($teaching->details !== null) {
-                $items[] = $teaching->details;
-            }
-
-            foreach ($teaching->references as $reference) {
-                $items[] = sprintf('Reference: %s', $reference);
-            }
-        }
-
-        return array_values(array_unique($items));
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    private function buildVerseItems(?ChurchTeaching $teaching): array
-    {
-        if ($teaching === null) {
-            return [];
-        }
-
-        return array_values(array_filter([
-            $teaching->summary,
-            $teaching->details,
-            ...array_map(
-                fn (mixed $reference): string => sprintf('Reference: %s', (string) $reference),
-                $teaching->references
-            ),
-        ]));
-    }
-
-    /**
-     * @return array{summary: mixed, details: mixed, tradition: string, references: array}
-     */
-    private function buildTeachingsPayload(?ChurchTeaching $teaching): array
-    {
-        return [
-            'summary' => $teaching?->summary,
-            'details' => $teaching?->details,
-            'tradition' => $teaching?->tradition ?? 'Catholic',
-            'references' => $teaching?->references ?? [],
-        ];
-    }
-
-    private function cacheKey(string $language, string $version, string $book, int $chapter, ?int $verse): string
-    {
-        $reference = $verse === null ? 'chapter' : "verse:$verse";
-
-        return "teachings:$language:$version:$book:$chapter:$reference";
     }
 }
