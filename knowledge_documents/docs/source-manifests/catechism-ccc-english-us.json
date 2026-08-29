@@ -1,0 +1,41 @@
+{
+  "source_id": "catechism.ccc",
+  "source_name": "Catechism of the Catholic Church",
+  "document_type": "catechism",
+  "edition": "English translation for the United States of America with 1997 Editio Typica modifications",
+  "language": "en",
+  "publisher_authority": "United States Conference of Catholic Bishops / Libreria Editrice Vaticana",
+  "source_url": "https://www.usccb.org/catechism-of-the-catholic-church",
+  "permission_guidelines_url": "https://www.usccb.org/committees/catechism/use-catechism-catholic-church",
+  "pinned_version": null,
+  "source_checksum": null,
+  "normalized_checksum": null,
+  "license": "Copyrighted text; no full-corpus redistribution license verified.",
+  "license_url": "https://www.usccb.org/committees/catechism/use-catechism-catholic-church",
+  "copyright_status": "permission_required",
+  "provenance_status": "requires_verification",
+  "verification_status": "requires_verification",
+  "import_allowed": false,
+  "acquisition_date": "2026-08-28",
+  "expected_paragraph_min": 1,
+  "expected_paragraph_max": 2865,
+  "expected_paragraph_count": 2865,
+  "staging_path": "storage/app/imports/staging/catechism/ccc/",
+  "source_path": "storage/app/imports/staging/catechism/ccc/source/",
+  "normalized_path": "storage/app/imports/staging/catechism/ccc/normalized/",
+  "excluded_files": [],
+  "structural_statistics": {
+    "parts": null,
+    "sections": null,
+    "chapters": null,
+    "articles": null,
+    "paragraphs": null
+  },
+  "rights_notes": [
+    "USCCB guidance says no edition of the Catechism may be published in the United States or imported for commercial distribution without written permission.",
+    "USCCB guidance permits fewer than 5,000 words under conditions, but full-corpus use exceeds that scope and requires written permission according to the guidance.",
+    "Codex cannot make a legal determination. Manual permission/provenance verification is required before import."
+  ],
+  "candidate_status": "blocked_provenance",
+  "technical_status": "awaiting_user_supplied_source"
+}

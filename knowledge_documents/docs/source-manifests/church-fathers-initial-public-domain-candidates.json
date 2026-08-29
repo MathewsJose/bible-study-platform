@@ -1,0 +1,114 @@
+{
+  "source_id": "church_fathers.public_domain_candidate",
+  "source_name": "Church Fathers public-domain historical edition candidates",
+  "document_type": "church_fathers",
+  "language": "en",
+  "candidate_status": "blocked_source",
+  "copyright_status": "requires_verification",
+  "provenance_status": "requires_verification",
+  "verification_status": "requires_verification",
+  "import_allowed": false,
+  "acquisition_date": "2026-08-28",
+  "staging_path": "storage/app/imports/staging/church-fathers/",
+  "source_path": "storage/app/imports/staging/church-fathers/source/",
+  "normalized_path": "storage/app/imports/staging/church-fathers/normalized/",
+  "source_checksum": null,
+  "normalized_checksum": null,
+  "selected_fathers": [
+    "Clement of Rome",
+    "Ignatius of Antioch",
+    "Polycarp of Smyrna",
+    "Justin Martyr",
+    "Irenaeus of Lyons",
+    "Cyprian of Carthage",
+    "Athanasius",
+    "Basil the Great",
+    "Gregory Nazianzen",
+    "Cyril of Jerusalem",
+    "Ambrose",
+    "Jerome",
+    "Augustine",
+    "John Chrysostom",
+    "Leo the Great"
+  ],
+  "candidate_sources": [
+    {
+      "series": "Ante-Nicene Fathers",
+      "edition": "Translations of the writings of the Fathers down to A.D. 325",
+      "editors": ["Alexander Roberts", "James Donaldson", "A. Cleveland Coxe"],
+      "publication_years": "1885-1886",
+      "publisher": "Christian Literature Publishing Company",
+      "relevance": ["Clement of Rome", "Ignatius of Antioch", "Polycarp of Smyrna", "Justin Martyr", "Irenaeus of Lyons", "Cyprian of Carthage"],
+      "authority_urls": [
+        "https://www.loc.gov/resource/gdc.27027909v5/",
+        "https://openlibrary.org/books/OL7076678M/The_Ante-Nicene_fathers."
+      ],
+      "license": "Historical edition appears to be public domain in the United States because of publication date, but exact acquisition files and digital transcription status must be verified.",
+      "license_url": "https://www.loc.gov/legal/understanding-copyright/",
+      "import_allowed": false
+    },
+    {
+      "series": "Nicene and Post-Nicene Fathers, Series I",
+      "edition": "A Select Library of the Nicene and Post-Nicene Fathers of the Christian Church, first series",
+      "editor": "Philip Schaff",
+      "publication_years": "1886-1890",
+      "publisher": "Christian Literature Company",
+      "relevance": ["Augustine", "John Chrysostom"],
+      "authority_urls": [
+        "https://openlibrary.org/books/OL7075168M/A_Select_library_of_the_Nicene_and_post-Nicene_fathers_of_the_Christian_church."
+      ],
+      "license": "Historical edition appears to be public domain in the United States because of publication date, but exact acquisition files and digital transcription status must be verified.",
+      "license_url": "https://www.loc.gov/legal/understanding-copyright/",
+      "import_allowed": false
+    },
+    {
+      "series": "Nicene and Post-Nicene Fathers, Series II",
+      "edition": "A Select Library of Nicene and Post-Nicene Fathers of the Christian Church, second series",
+      "editors": ["Philip Schaff", "Henry Wace"],
+      "publication_years": "1890-1900",
+      "publisher": "Christian Literature Company",
+      "relevance": ["Athanasius", "Basil the Great", "Gregory Nazianzen", "Cyril of Jerusalem", "Ambrose", "Jerome", "Leo the Great", "Gregory the Great"],
+      "authority_urls": [
+        "https://en.wikisource.org/wiki/Nicene_and_Post-Nicene_Fathers:_Series_II"
+      ],
+      "license": "Historical edition appears to be public domain in the United States because of publication date, but exact acquisition files and digital transcription status must be verified.",
+      "license_url": "https://www.loc.gov/legal/understanding-copyright/",
+      "import_allowed": false
+    }
+  ],
+  "rejected_or_deferred_sources": [
+    {
+      "source": "New Advent",
+      "reason": "Useful for reading and comparison, but this sprint does not use the website copyright statement as redistribution evidence for full-corpus acquisition."
+    },
+    {
+      "source": "CCEL machine-readable editions",
+      "reason": "Promising technical source; must verify per-book copyright page and transcription/republishing terms before import."
+    },
+    {
+      "source": "Wikisource text",
+      "reason": "Useful public-domain indicator, but CC BY-SA site text terms and edition mapping require explicit review before using as normalized corpus source."
+    }
+  ],
+  "normalized_record_shape": [
+    "source_id",
+    "source_name",
+    "father",
+    "father_id",
+    "work",
+    "work_id",
+    "section",
+    "title",
+    "text",
+    "source_reference",
+    "edition",
+    "translator",
+    "metadata"
+  ],
+  "verification_notes": [
+    "Do not import until exact files are staged and checksummed.",
+    "Do not infer public-domain status from the ancient author; verify the specific English translation, edition, and digital transcription.",
+    "Codex has not made a legal determination.",
+    "CCC acquisition remains paused."
+  ]
+}
