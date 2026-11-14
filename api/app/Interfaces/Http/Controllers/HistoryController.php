@@ -3,6 +3,7 @@
 namespace App\Interfaces\Http\Controllers;
 
 use App\Application\History\Services\HistoryService;
+use App\Application\Knowledge\Enums\KnowledgeInterest;
 use App\Http\Controllers\Controller;
 use App\Infrastructure\Knowledge\Http\KnowledgeServiceException;
 use App\Interfaces\Http\Responses\ApiResponse;
@@ -22,6 +23,7 @@ class HistoryController extends Controller
             'verse' => ['nullable', 'integer', 'min:1'],
             'language' => ['sometimes', 'string'],
             'version' => ['sometimes', 'string'],
+            'interest' => ['sometimes', 'string', 'in:'.implode(',', KnowledgeInterest::values())],
         ]);
 
         if ($validator->fails()) {

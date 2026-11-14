@@ -2,6 +2,7 @@
 
 namespace App\Interfaces\Http\Controllers;
 
+use App\Application\Knowledge\Enums\KnowledgeInterest;
 use App\Application\Teachings\Services\TeachingsService;
 use App\Http\Controllers\Controller;
 use App\Infrastructure\Knowledge\Http\KnowledgeServiceException;
@@ -22,6 +23,7 @@ class TeachingsController extends Controller
             'verse' => ['nullable', 'integer', 'min:1'],
             'language' => ['sometimes', 'string'],
             'version' => ['sometimes', 'string'],
+            'interest' => ['sometimes', 'string', 'in:'.implode(',', KnowledgeInterest::values())],
         ]);
 
         if ($validator->fails()) {

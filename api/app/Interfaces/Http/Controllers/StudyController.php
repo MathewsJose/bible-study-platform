@@ -2,6 +2,7 @@
 
 namespace App\Interfaces\Http\Controllers;
 
+use App\Application\Knowledge\Enums\KnowledgeInterest;
 use App\Application\Study\Services\StudyService;
 use App\Http\Controllers\Controller;
 use App\Infrastructure\Knowledge\Http\KnowledgeServiceException;
@@ -22,6 +23,7 @@ class StudyController extends Controller
             'verse' => ['nullable', 'integer', 'min:1'],
             'language' => ['sometimes', 'string'],
             'version' => ['sometimes', 'string'],
+            'interest' => ['sometimes', 'string', 'in:'.implode(',', KnowledgeInterest::values())],
         ]);
 
         if ($validator->fails()) {
@@ -34,7 +36,11 @@ class StudyController extends Controller
                 version: strtolower((string) $request->query('version', config('bible.default_version', 'drb'))),
                 book: (string) $request->query('book'),
                 chapter: (int) $request->query('chapter'),
-                verse: $request->query->has('verse') ? (int) $request->query('verse') : null
+                verse: $request->query->has('verse') ? (int) $request->query('verse') : null,
+                interest: KnowledgeInterest::fromNullable(
+                    $request->query->has('interest') ? (string) $request->query('interest') : null,
+                    KnowledgeInterest::Study
+                )
             );
         } catch (KnowledgeServiceException $exception) {
             $status = $this->publicStatus($exception->statusCode);
@@ -64,7 +70,8 @@ class StudyController extends Controller
             version: strtolower((string) $request->query('version', config('bible.default_version', 'drb'))),
             book: $book,
             chapter: (int) $chapter,
-            verse: (int) $verse
+            verse: (int) $verse,
+            interest: KnowledgeInterest::Study
         );
 
         if ($payload === null) {

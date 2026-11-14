@@ -3,7 +3,7 @@
   "source_name": "Church Fathers public-domain historical edition candidates",
   "document_type": "church_fathers",
   "language": "en",
-  "candidate_status": "blocked_source",
+  "candidate_status": "blocked_provenance",
   "copyright_status": "requires_verification",
   "provenance_status": "requires_verification",
   "verification_status": "requires_verification",
@@ -31,6 +31,7 @@
     "John Chrysostom",
     "Leo the Great"
   ],
+  "selected_sources": [],
   "candidate_sources": [
     {
       "series": "Ante-Nicene Fathers",
@@ -38,14 +39,27 @@
       "editors": ["Alexander Roberts", "James Donaldson", "A. Cleveland Coxe"],
       "publication_years": "1885-1886",
       "publisher": "Christian Literature Publishing Company",
+      "language": "en",
+      "translator": "Multiple historical translators; verify per work before import",
       "relevance": ["Clement of Rome", "Ignatius of Antioch", "Polycarp of Smyrna", "Justin Martyr", "Irenaeus of Lyons", "Cyprian of Carthage"],
       "authority_urls": [
         "https://www.loc.gov/resource/gdc.27027909v5/",
-        "https://openlibrary.org/books/OL7076678M/The_Ante-Nicene_fathers."
+        "https://openlibrary.org/books/OL7076678M/The_Ante-Nicene_fathers.",
+        "https://en.wikisource.org/wiki/Ante-Nicene_Fathers"
       ],
-      "license": "Historical edition appears to be public domain in the United States because of publication date, but exact acquisition files and digital transcription status must be verified.",
+      "candidate_status": "requires_manual_verification",
+      "license": "Historical print edition appears to be public domain in the United States because of publication date; exact digital transcription/OCR rights and source files remain unverified.",
       "license_url": "https://www.loc.gov/legal/understanding-copyright/",
-      "import_allowed": false
+      "copyright_status": "requires_verification",
+      "verification_status": "requires_verification",
+      "redistribution_status": "not_established",
+      "attribution_required": "requires_verification",
+      "derivative_use": "requires_verification",
+      "source_version": null,
+      "source_checksum": null,
+      "normalized_checksum": null,
+      "import_allowed": false,
+      "provenance_notes": "Good candidate for early Fathers if exact Internet Archive/Library scan files are pinned and OCR provenance is reviewed."
     },
     {
       "series": "Nicene and Post-Nicene Fathers, Series I",
@@ -53,13 +67,26 @@
       "editor": "Philip Schaff",
       "publication_years": "1886-1890",
       "publisher": "Christian Literature Company",
+      "language": "en",
+      "translator": "Multiple historical translators; verify per work before import",
       "relevance": ["Augustine", "John Chrysostom"],
       "authority_urls": [
-        "https://openlibrary.org/books/OL7075168M/A_Select_library_of_the_Nicene_and_post-Nicene_fathers_of_the_Christian_church."
+        "https://openlibrary.org/books/OL7075168M/A_Select_library_of_the_Nicene_and_post-Nicene_fathers_of_the_Christian_church.",
+        "https://ccel.org/s/schaff/ecf/index.html"
       ],
-      "license": "Historical edition appears to be public domain in the United States because of publication date, but exact acquisition files and digital transcription status must be verified.",
+      "candidate_status": "requires_manual_verification",
+      "license": "Historical print edition appears to be public domain in the United States because of publication date; CCEL lists Early Church Fathers rights as Public Domain, but exact per-volume files and transcription provenance must be verified before import.",
       "license_url": "https://www.loc.gov/legal/understanding-copyright/",
-      "import_allowed": false
+      "copyright_status": "requires_verification",
+      "verification_status": "requires_verification",
+      "redistribution_status": "not_established",
+      "attribution_required": "requires_verification",
+      "derivative_use": "requires_verification",
+      "source_version": "CCEL page last modified 2006-08-23; exact file version not pinned",
+      "source_checksum": null,
+      "normalized_checksum": null,
+      "import_allowed": false,
+      "provenance_notes": "Potential initial corpus for Augustine and John Chrysostom after exact files, checksums, and rights evidence are manually approved."
     },
     {
       "series": "Nicene and Post-Nicene Fathers, Series II",
@@ -67,13 +94,75 @@
       "editors": ["Philip Schaff", "Henry Wace"],
       "publication_years": "1890-1900",
       "publisher": "Christian Literature Company",
+      "language": "en",
+      "translator": "Multiple historical translators; verify per work before import",
       "relevance": ["Athanasius", "Basil the Great", "Gregory Nazianzen", "Cyril of Jerusalem", "Ambrose", "Jerome", "Leo the Great", "Gregory the Great"],
       "authority_urls": [
-        "https://en.wikisource.org/wiki/Nicene_and_Post-Nicene_Fathers:_Series_II"
+        "https://en.wikisource.org/wiki/Nicene_and_Post-Nicene_Fathers:_Series_II",
+        "https://ccel.org/s/schaff/ecf/index.html"
       ],
-      "license": "Historical edition appears to be public domain in the United States because of publication date, but exact acquisition files and digital transcription status must be verified.",
+      "candidate_status": "requires_manual_verification",
+      "license": "Historical print edition appears to be public domain in the United States because of publication date; Wikisource and CCEL licensing/transcription status must be reviewed per exact file before import.",
       "license_url": "https://www.loc.gov/legal/understanding-copyright/",
+      "copyright_status": "requires_verification",
+      "verification_status": "requires_verification",
+      "redistribution_status": "not_established",
+      "attribution_required": "requires_verification",
+      "derivative_use": "requires_verification",
+      "source_version": null,
+      "source_checksum": null,
+      "normalized_checksum": null,
+      "import_allowed": false,
+      "provenance_notes": "Strong doctrinal candidate for Athanasius, Basil, Gregory Nazianzen, Cyril, Ambrose, Jerome, Leo, and Gregory after exact source files are pinned."
+    },
+    {
+      "series": "Early Church Fathers v2.0",
+      "edition": "Web transcription collection derived from the historical Fathers series",
+      "source": "tertullian.org/fathers2",
+      "publisher": "Tertullian Project / Roger Pearse",
+      "language": "en",
+      "translator": "Multiple historical translators; verify per work before import",
+      "relevance": ["Clement of Rome", "Ignatius of Antioch", "Justin Martyr", "Irenaeus of Lyons", "Athanasius", "Augustine", "John Chrysostom"],
+      "authority_urls": [
+        "https://www.tertullian.org/fathers2/"
+      ],
+      "candidate_status": "promising_but_blocked",
+      "license": "Site states files are public domain and may be copied freely; project still requires manual verification of exact digital files and source lineage before import.",
+      "license_url": "https://www.tertullian.org/fathers2/",
+      "copyright_status": "requires_verification",
+      "verification_status": "requires_verification",
+      "redistribution_status": "not_established",
+      "attribution_required": "requires_verification",
+      "derivative_use": "requires_verification",
+      "source_version": "Early Church Fathers v2.0; exact file versions not pinned",
+      "source_checksum": null,
+      "normalized_checksum": null,
       "import_allowed": false
+    },
+    {
+      "series": "A Library of Fathers of the Holy Catholic Church, Anterior to the Division of the East and West",
+      "edition": "Oxford: J. H. Parker historical volumes",
+      "publisher": "J. H. Parker",
+      "publication_years": "1838 onward",
+      "language": "en",
+      "translator": "Multiple Oxford historical translators; verify per volume before import",
+      "relevance": ["John Chrysostom", "Athanasius", "Cyril of Jerusalem", "Gregory Nazianzen"],
+      "authority_urls": [
+        "https://commons.wikimedia.org/wiki/File:A_Library_of_fathers_of_the_Holy_Catholic_Church,_anterior_to_the_division_of_the_East_and_West-_(IA_alibraryfathers00chrygoog).pdf"
+      ],
+      "candidate_status": "requires_manual_verification",
+      "license": "Wikimedia Commons record labels the scanned historical volume public domain; exact volume selection, OCR/transcription rights, and machine-readable structure require verification.",
+      "license_url": "https://commons.wikimedia.org/wiki/File:A_Library_of_fathers_of_the_Holy_Catholic_Church,_anterior_to_the_division_of_the_East_and_West-_(IA_alibraryfathers00chrygoog).pdf",
+      "copyright_status": "requires_verification",
+      "verification_status": "requires_verification",
+      "redistribution_status": "not_established",
+      "attribution_required": "requires_verification",
+      "derivative_use": "requires_verification",
+      "source_version": null,
+      "source_checksum": null,
+      "normalized_checksum": null,
+      "import_allowed": false,
+      "provenance_notes": "Useful Catholic-framed historical edition candidate, but not yet selected because machine-readable normalization source is not pinned."
     }
   ],
   "rejected_or_deferred_sources": [
@@ -83,11 +172,15 @@
     },
     {
       "source": "CCEL machine-readable editions",
-      "reason": "Promising technical source; must verify per-book copyright page and transcription/republishing terms before import."
+      "reason": "Promising technical source; must verify per-book copyright page, exact downloadable files, and transcription/republishing terms before import."
     },
     {
       "source": "Wikisource text",
       "reason": "Useful public-domain indicator, but CC BY-SA site text terms and edition mapping require explicit review before using as normalized corpus source."
+    },
+    {
+      "source": "Internet Archive scans without per-item rights review",
+      "reason": "Internet Archive availability alone is not permission; each item uploader rights statement and source scan/OCR provenance must be reviewed."
     }
   ],
   "normalized_record_shape": [
@@ -108,6 +201,8 @@
   "verification_notes": [
     "Do not import until exact files are staged and checksummed.",
     "Do not infer public-domain status from the ancient author; verify the specific English translation, edition, and digital transcription.",
+    "No candidate has been manually approved for import in this sprint.",
+    "Redistribution permission has not been established for a complete normalized Church Fathers corpus.",
     "Codex has not made a legal determination.",
     "CCC acquisition remains paused."
   ]

@@ -7,6 +7,7 @@ namespace App\Application\Knowledge\Importing\Services;
 use App\Application\Knowledge\Importing\DTOs\ProvenanceGateResult;
 use App\Infrastructure\Knowledge\Importing\ChurchFathersKnowledgeImporter;
 use App\Infrastructure\Knowledge\Persistence\KnowledgeDocumentRecord;
+use Illuminate\Support\Facades\File;
 use JsonException;
 
 final readonly class ChurchFathersCorpusAuditService
@@ -62,6 +63,7 @@ final readonly class ChurchFathersCorpusAuditService
         $normalized = $this->normalizedRecords($records);
         $normalizedChecksum = hash('sha256', json_encode($normalized, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
         $legacy = $this->legacyCompatibility($records);
+        $manifest = $this->sourceManifest();
         $technicalComplete = $records !== []
             && $malformed === []
             && $empty === []
@@ -95,6 +97,13 @@ final readonly class ChurchFathersCorpusAuditService
                 'import_allowed' => $provenance->source?->importAllowed ?? false,
             ],
             'provenance' => $provenance->toArray(),
+            'source_discovery' => [
+                'manifest_path' => 'docs/source-manifests/church-fathers-initial-public-domain-candidates.json',
+                'candidate_sources' => $manifest['candidate_sources'] ?? [],
+                'selected_sources' => $manifest['selected_sources'] ?? [],
+                'rejected_or_deferred_sources' => $manifest['rejected_or_deferred_sources'] ?? [],
+                'verification_notes' => $manifest['verification_notes'] ?? [],
+            ],
             'summary' => [
                 'fathers_expected' => count(self::PriorityFathers),
                 'fathers_found' => count($fathersFound),
@@ -553,5 +562,25 @@ final readonly class ChurchFathersCorpusAuditService
 
             return $file;
         }, $files);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function sourceManifest(): array
+    {
+        $path = base_path('docs/source-manifests/church-fathers-initial-public-domain-candidates.json');
+
+        if (! File::exists($path)) {
+            return [];
+        }
+
+        try {
+            $manifest = json_decode(File::get($path), true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return [];
+        }
+
+        return is_array($manifest) ? $manifest : [];
     }
 }

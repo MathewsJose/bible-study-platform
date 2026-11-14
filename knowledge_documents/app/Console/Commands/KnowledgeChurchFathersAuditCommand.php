@@ -18,7 +18,7 @@ final class KnowledgeChurchFathersAuditCommand extends Command
                             {--path=* : Specific Church Fathers source file or directory path to audit}
                             {--source-id=church_fathers.public_domain_candidate : Source inventory identifier for provenance status}
                             {--format=table : Output format: table or json}
-                            {--write-report : Write docs/church-fathers-source-acquisition-report.md}';
+                            {--write-report : Write docs/retrieval-sprint-38-report.md}';
 
     protected $description = 'Audit Church Fathers source readiness without importing data.';
 
@@ -33,7 +33,7 @@ final class KnowledgeChurchFathersAuditCommand extends Command
 
         if ((bool) $this->option('write-report')) {
             File::ensureDirectoryExists(base_path('docs'));
-            File::put(base_path('docs/church-fathers-source-acquisition-report.md'), $this->report($result));
+            File::put(base_path('docs/retrieval-sprint-38-report.md'), $this->report($result));
         }
 
         if ($this->option('format') === 'json') {
@@ -161,80 +161,147 @@ final class KnowledgeChurchFathersAuditCommand extends Command
         $source = $result['source_identity'];
         $summary = $result['summary'];
         $legacy = json_encode($result['existing_legacy_compatibility'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        $discovery = $result['source_discovery'];
 
         return implode("\n", [
-            '# Church Fathers Source Acquisition Report',
+            '# Sprint 38 - Church Fathers Corpus Acquisition',
             '',
             'Generated: '.now()->toIso8601String(),
             '',
-            '## 1. Executive decision',
+            '## 1. Executive Decision',
             (string) $result['decision'],
             '',
-            '## 2. Selected Fathers',
+            '## 2. CCC Freeze Confirmation',
+            'CCC acquisition and implementation are intentionally paused pending copyright permission.',
+            '',
+            '## 3. Church Fathers Scope',
             'Initial priority: Clement of Rome, Ignatius of Antioch, Polycarp of Smyrna, Justin Martyr, Irenaeus of Lyons, Cyprian of Carthage, Athanasius, Basil the Great, Gregory Nazianzen, Cyril of Jerusalem, Ambrose, Jerome, Augustine, John Chrysostom, Leo the Great.',
             '',
-            '## 3. Selected works',
-            'Candidate sources are documented in docs/source-manifests/church-fathers-initial-public-domain-candidates.json. No corpus files are staged yet.',
+            '## 4. Sources Investigated',
+            $this->markdownSources((array) ($discovery['candidate_sources'] ?? [])),
             '',
-            '## 4. Source candidates reviewed',
-            '- Library of Congress / Internet Archive scans of Ante-Nicene Fathers and Nicene/Post-Nicene Fathers historical editions.',
-            '- CCEL machine-readable editions as a possible convenience source, pending transcription-rights review.',
-            '- New Advent and other web editions rejected for acquisition until independent underlying-edition and site-transcription rights are verified.',
+            '## 5. Selected Sources',
+            $this->markdownSources((array) ($discovery['selected_sources'] ?? [])),
             '',
-            '## 5. Exact source/edition',
-            $this->display($source['edition'] ?? null),
+            '## 6. Rejected Sources',
+            $this->markdownRejectedSources((array) ($discovery['rejected_or_deferred_sources'] ?? [])),
             '',
-            '## 6. Translator/editor',
-            'Roberts, Donaldson, Coxe, Schaff, Wace, and volume-specific historical translators/editors require per-volume capture before import.',
+            '## 7. Provenance Evidence',
+            $this->markdownList((array) ($discovery['verification_notes'] ?? [])),
             '',
-            '## 7. Copyright/public-domain evidence',
+            '## 8. Licensing Status',
             $this->display($source['license'] ?? null),
             '',
-            '## 8. Provenance status',
-            '- Verification: '.$this->display($source['verification_status'] ?? null),
-            '- Import allowed: '.($source['import_allowed'] === true ? 'true' : 'false'),
+            '## 9. Acquisition Status',
+            '- Files discovered: '.$summary['files_discovered'],
+            '- Files validated: '.$summary['files_validated'],
+            '- Failed files: '.$summary['failed_files'],
             '',
-            '## 9. Corpus size',
-            '- Files: '.$summary['files_discovered'],
+            '## 10. Corpus Structure',
+            '- Fathers expected: '.$summary['fathers_expected'],
             '- Fathers found: '.$summary['fathers_found'],
             '- Works found: '.$summary['works_found'],
             '- Records found: '.$summary['records_found'],
             '',
-            '## 10. Structure',
-            'Normalized records preserve father, father_id, work, work_id, section, title, text, source_reference, edition, translator, and metadata.',
+            '## 11. Normalization',
+            'Normalized records preserve father, father_id, work, work_id, section, title, text, source_reference, edition, translator, and metadata. No graph edges are generated in this sprint.',
             '',
-            '## 11. Metadata',
-            'Metadata supports volume, editor, publication_year, publisher, language, original_language, topics, scripture_references, catechism_references, church_father_references, cross_references, license, license_url, source_url, and acquisition_url.',
+            '## 12. Checksums',
+            '- Source checksum: '.$this->display($result['source_checksum'] ?? null),
+            '- Normalized checksum: '.$this->display($result['normalized_checksum'] ?? null),
             '',
-            '## 12. Scripture-reference handling',
-            'Explicit scripture references are preserved as metadata only. No graph edges are generated in this sprint.',
-            '',
-            '## 13. Existing-data compatibility',
+            '## 13. Existing-Data Compatibility',
+            '```json',
             $legacy,
+            '```',
             '',
-            '## 14. Security considerations',
-            'No production documents, embeddings, retrieval behavior, graph records, agents, or CCC status were modified.',
+            '## 14. Import Readiness',
+            '- Verification: '.$this->display($source['verification_status'] ?? null),
+            '- Import allowed: '.($source['import_allowed'] === true ? 'true' : 'false'),
+            '- Technical complete: '.($summary['technical_complete'] === true ? 'true' : 'false'),
+            '- Import ready: '.($summary['import_ready'] === true ? 'true' : 'false'),
             '',
-            '## 15. Tests',
-            'See sprint final report.',
+            '## 15. Production Safety',
+            'No production documents, embeddings, retrieval behavior, graph records, agents, MCP, security policy, Core API contract, or CCC provenance status were modified.',
             '',
-            '## 16. Static analysis',
-            'See sprint final report.',
+            '## 16. Tests',
+            'See sprint final response.',
             '',
-            '## 17. Docker verification',
-            'See sprint final report.',
+            '## 17. PHPStan',
+            'See sprint final response.',
             '',
-            '## 18. Files changed',
-            'See sprint final report.',
+            '## 18. Pint',
+            'See sprint final response.',
             '',
-            '## 19. Remaining risks',
+            '## 19. Diff Check',
+            'See sprint final response.',
+            '',
+            '## 20. Docker Verification',
+            'See sprint final response.',
+            '',
+            '## 21. Remaining Risks',
             '- Exact files, checksums, and source-version pins are not recorded because no corpus source was acquired/staged.',
             '- Digital transcription rights must be verified separately from historical edition copyright status.',
             '- Existing importer currently supports only a subset of the 15 priority Fathers.',
             '',
-            '## 20. Exact next step',
-            'Manually select a specific public-domain historical edition scan/OCR set, record exact source URLs and checksums, then stage a small normalized sample under storage/app/imports/staging/church-fathers/ for audit.',
+            '## 22. Exact Next Step',
+            'Manually provide or approve one exact Church Fathers digital source package, including source URLs, edition, translator/editor, license/copyright evidence, and checksums. Then stage a small normalized sample under storage/app/imports/staging/church-fathers/ and rerun php artisan knowledge:church-fathers-audit --write-report.',
             '',
         ]);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $sources
+     */
+    private function markdownSources(array $sources): string
+    {
+        if ($sources === []) {
+            return 'No source is approved or selected for import.';
+        }
+
+        $lines = ['| Source | Status | License | Import Allowed | Notes |', '| --- | --- | --- | --- | --- |'];
+        foreach ($sources as $source) {
+            $name = (string) ($source['series'] ?? $source['source'] ?? $source['name'] ?? 'unknown');
+            $status = (string) ($source['candidate_status'] ?? $source['status'] ?? 'requires_verification');
+            $license = (string) ($source['license'] ?? 'unknown');
+            $allowed = ($source['import_allowed'] ?? false) === true ? 'true' : 'false';
+            $notes = (string) ($source['reason'] ?? $source['provenance_notes'] ?? $source['edition'] ?? '');
+
+            $lines[] = '| '.$name.' | '.$status.' | '.$license.' | '.$allowed.' | '.$notes.' |';
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $sources
+     */
+    private function markdownRejectedSources(array $sources): string
+    {
+        if ($sources === []) {
+            return 'No rejected or deferred sources recorded.';
+        }
+
+        $lines = [];
+        foreach ($sources as $source) {
+            $lines[] = '- '.$this->display($source['source'] ?? null).': '.$this->display($source['reason'] ?? null);
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * @param  list<mixed>  $items
+     */
+    private function markdownList(array $items): string
+    {
+        if ($items === []) {
+            return 'No provenance evidence is recorded.';
+        }
+
+        return implode("\n", array_map(
+            fn (mixed $item): string => '- '.$this->display($item),
+            $items,
+        ));
     }
 }

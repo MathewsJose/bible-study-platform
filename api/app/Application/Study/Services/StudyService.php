@@ -6,15 +6,23 @@ use App\Application\Bible\DTOs\BibleChapterDTO;
 use App\Application\Bible\Services\BibleService;
 use App\Application\History\DTOs\HistoricalContextDTO;
 use App\Application\History\Services\HistoryService;
+use App\Application\Knowledge\Contracts\KnowledgeServiceClientInterface;
+use App\Application\Knowledge\DTOs\KnowledgeServiceResult;
+use App\Application\Knowledge\Enums\KnowledgeInterest;
+use App\Application\Knowledge\Services\KnowledgeSourceSelectionPolicy;
 use App\Application\Teachings\DTOs\ChurchTeachingDTO;
 use App\Application\Teachings\Services\TeachingsService;
+use App\Infrastructure\Knowledge\Http\KnowledgeServiceException;
+use Illuminate\Support\Arr;
 
 class StudyService
 {
     public function __construct(
         private readonly BibleService $bibleService,
         private readonly HistoryService $historyService,
-        private readonly TeachingsService $teachingsService
+        private readonly TeachingsService $teachingsService,
+        private readonly KnowledgeServiceClientInterface $knowledge,
+        private readonly KnowledgeSourceSelectionPolicy $sourceSelection
     ) {}
 
     /**
@@ -25,23 +33,128 @@ class StudyService
         string $version,
         string $book,
         int $chapter,
-        ?int $verse = null
+        ?int $verse = null,
+        KnowledgeInterest $interest = KnowledgeInterest::Study
     ): ?array {
-        $bible = $this->bibleService->getBibleChapter($language, $version, $book, $chapter);
+        if ($this->sourceSelection->shouldRequest($interest, KnowledgeInterest::Bible)) {
+            $bible = $this->bibleService->getBibleChapter($language, $version, $book, $chapter);
 
-        if ($bible === null) {
+            if ($bible === null) {
+                return null;
+            }
+        } else {
+            $bible = null;
+        }
+
+        $documents = $this->retrieveRequestedContext($language, $book, $chapter, $verse, $interest);
+
+        if ($documents === null) {
             return null;
         }
 
+        $historyPayload = $this->sourceSelection->shouldRequest($interest, KnowledgeInterest::History)
+            ? $this->historyService->buildPayload($documents['history'] ?? [])
+            : null;
+        $teachingsPayload = $this->sourceSelection->shouldRequest($interest, KnowledgeInterest::Teachings)
+            ? $this->teachingsService->buildPayload($documents['teachings'] ?? [])
+            : null;
+
         return [
-            'bible' => $this->bibleToArray($bible),
-            'history' => $this->historyToArray(
-                $this->historyService->getHistoricalContext($language, $version, $book, $chapter, $verse)
-            ),
-            'teachings' => $this->teachingsToArray(
-                $this->teachingsService->getTeachings($language, $version, $book, $chapter, $verse)
-            ),
+            'bible' => $bible === null ? $this->notRequestedBible($book, $chapter, $version, $language) : $this->bibleToArray($bible),
+            'history' => $this->sourceSelection->shouldRequest($interest, KnowledgeInterest::History)
+                ? $this->historyToArray(new HistoricalContextDTO(
+                    book: strtolower(trim($book)),
+                    chapter: $chapter,
+                    verse: $verse,
+                    history: $historyPayload['history'],
+                    items: $historyPayload['items'],
+                ))
+                : [
+                    'book' => strtolower(trim($book)),
+                    'chapter' => $chapter,
+                    'verse' => $verse,
+                    'history' => $this->historyService->notRequestedPayload(),
+                    'items' => [],
+                ],
+            'teachings' => $this->sourceSelection->shouldRequest($interest, KnowledgeInterest::Teachings)
+                ? $this->teachingsToArray(new ChurchTeachingDTO(
+                    book: strtolower(trim($book)),
+                    chapter: $chapter,
+                    verse: $verse,
+                    teachings: $teachingsPayload['teachings'],
+                    items: $teachingsPayload['items'],
+                ))
+                : [
+                    'book' => strtolower(trim($book)),
+                    'chapter' => $chapter,
+                    'verse' => $verse,
+                    'teachings' => $this->teachingsService->notRequestedPayload(),
+                    'items' => [],
+                ],
+            'meta' => [
+                'interest' => $interest->value,
+                'requested_interests' => array_map(
+                    static fn (KnowledgeInterest $component): string => $component->value,
+                    $this->sourceSelection->studyComponents($interest)
+                ),
+            ],
         ];
+    }
+
+    /**
+     * @return array{history?: list<array<string, mixed>>, teachings?: list<array<string, mixed>>}|null
+     */
+    private function retrieveRequestedContext(
+        string $language,
+        string $book,
+        int $chapter,
+        ?int $verse,
+        KnowledgeInterest $interest
+    ): ?array {
+        $payloads = [];
+
+        if ($this->sourceSelection->shouldRequest($interest, KnowledgeInterest::History)) {
+            $payloads['history'] = $this->historyService->retrievalPayload($language, $book, $chapter, $verse);
+        }
+
+        if ($this->sourceSelection->shouldRequest($interest, KnowledgeInterest::Teachings)) {
+            $payloads['teachings'] = $this->teachingsService->retrievalPayload($language, $book, $chapter, $verse);
+        }
+
+        if ($payloads === []) {
+            return [];
+        }
+
+        try {
+            $results = count($payloads) === 1
+                ? $this->retrieveSingle($payloads)
+                : $this->knowledge->retrieveMany($payloads);
+        } catch (KnowledgeServiceException $exception) {
+            if ($exception->statusCode === 404) {
+                return [];
+            }
+
+            throw $exception;
+        }
+
+        return array_map(
+            static fn ($result): array => array_values(array_filter(
+                (array) Arr::get($result->data, 'context', []),
+                'is_array'
+            )),
+            $results
+        );
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $payloads
+     * @return array<string, KnowledgeServiceResult>
+     */
+    private function retrieveSingle(array $payloads): array
+    {
+        $key = (string) array_key_first($payloads);
+
+        return [$key => $this->knowledge->retrieve($payloads[$key])];
     }
 
     private function bibleToArray(BibleChapterDTO $bible): array
@@ -78,6 +191,30 @@ class StudyService
             'verse' => $teachings->verse,
             'teachings' => $teachings->teachings,
             'items' => $teachings->items,
+        ];
+    }
+
+    private function notRequestedBible(string $book, int $chapter, string $version, string $language): array
+    {
+        return [
+            'book' => strtolower(trim($book)),
+            'chapter' => $chapter,
+            'version' => $version,
+            'language' => $language,
+            'verses' => [],
+            'sourceName' => null,
+            'sourceType' => null,
+            'reference' => null,
+            'metadata' => [
+                'availability' => [
+                    'status' => 'not_requested',
+                    'requested' => [],
+                    'available' => [],
+                    'unavailable' => [],
+                    'not_requested' => $this->sourceSelection->sourceTypesFor(KnowledgeInterest::Bible),
+                    'failed' => [],
+                ],
+            ],
         ];
     }
 }

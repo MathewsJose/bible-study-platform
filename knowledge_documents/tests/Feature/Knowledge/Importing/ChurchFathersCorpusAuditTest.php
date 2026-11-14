@@ -3,8 +3,12 @@
 declare(strict_types=1);
 
 use App\Application\Knowledge\Importing\Services\ChurchFathersCorpusAuditService;
+use App\Application\Knowledge\Importing\DTOs\ProvenanceGateResult;
+use App\Application\Knowledge\Importing\DTOs\SourceInventoryItem;
 use App\Application\Knowledge\Importing\Services\KnowledgeSourceRegistry;
 use App\Application\Knowledge\Importing\Services\ProvenanceGate;
+use App\Domain\Knowledge\Enums\CopyrightStatus;
+use App\Domain\Knowledge\Enums\SourceInventoryStatus;
 use App\Infrastructure\Knowledge\Persistence\KnowledgeDocumentRecord;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
@@ -32,7 +36,8 @@ it('records the Church Fathers candidate manifest as blocked pending source veri
         ->and($manifest['import_allowed'])->toBeFalse()
         ->and($manifest['selected_fathers'])->toContain('Irenaeus of Lyons')
         ->and($manifest['selected_fathers'])->toContain('Augustine')
-        ->and($manifest['candidate_sources'])->toHaveCount(3);
+        ->and($manifest['selected_sources'])->toBe([])
+        ->and($manifest['candidate_sources'])->toHaveCount(5);
 });
 
 it('blocks a technically valid Church Fathers fixture when provenance is not approved', function (): void {
@@ -65,6 +70,44 @@ it('blocks a technically valid Church Fathers fixture when provenance is not app
         ->and($result['source_checksum'])->toBeString()
         ->and($result['normalized_checksum'])->toBeString()
         ->and($result['import_ready'])->toBeFalse();
+});
+
+it('allows a technically valid fixture only when a specific source has approved provenance', function (): void {
+    $path = writeChurchFathersAuditFixture('approved.json', [
+        'author' => 'St. Augustine',
+        'work' => 'Tractates on the Gospel of John',
+        'source_edition' => 'Test public-domain fixture',
+        'translator' => 'Test Translator',
+        'sections' => [
+            [
+                'reference' => 'Augustine, Tractates on John, Test Tractate',
+                'section' => 'Test Tractate',
+                'title' => 'Test Tractate',
+                'content' => 'In the beginning was the Word. John 1:1.',
+                'scripture_references' => ['John 1:1'],
+            ],
+        ],
+    ]);
+
+    $result = app(ChurchFathersCorpusAuditService::class)->audit([$path], new ProvenanceGateResult(
+        allowed: true,
+        source: new SourceInventoryItem(
+            id: 'church_fathers.test_approved',
+            type: 'church_fathers',
+            name: 'Approved Church Fathers Test Source',
+            language: 'en',
+            copyrightStatus: CopyrightStatus::PublicDomain,
+            verificationStatus: SourceInventoryStatus::Approved,
+            importAllowed: true,
+            edition: 'Test public-domain fixture',
+            license: 'Synthetic test fixture only',
+        ),
+        provenance: null,
+    ));
+
+    expect($result['decision'])->toBe('PASS')
+        ->and($result['summary']['technical_complete'])->toBeTrue()
+        ->and($result['import_ready'])->toBeTrue();
 });
 
 it('detects duplicate records empty records and missing identity metadata', function (): void {

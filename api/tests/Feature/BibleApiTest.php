@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Application\Bible\Services\ScriptureReferenceBuilder;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -42,6 +43,22 @@ class BibleApiTest extends TestCase
         Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/api/v1/knowledge/reference/John%201')
             && $request['source_type'] === 'bible_chapter'
             && $request['translation'] === 'douay_rheims');
+        Http::assertSentCount(1);
+    }
+
+    public function test_bible_interest_does_not_call_history_or_teachings_sources(): void
+    {
+        Http::fake([
+            'knowledge.test/api/v1/knowledge/reference/*' => Http::response($this->bibleChapterResponse()),
+            'knowledge.test/api/v1/knowledge/retrieve' => Http::response($this->retrievalResponse([])),
+        ]);
+
+        $this->getJson('/bible?book=John&chapter=1&interest=bible')
+            ->assertOk()
+            ->assertJsonPath('data.verses.0.reference', 'John 1:1');
+
+        Http::assertSentCount(1);
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/api/v1/knowledge/retrieve'));
     }
 
     public function test_bible_endpoint_parses_chapter_content_when_structured_verses_are_missing(): void
@@ -92,6 +109,8 @@ class BibleApiTest extends TestCase
             ->assertStatus(404)
             ->assertJsonPath('success', false)
             ->assertJsonPath('message', 'Bible chapter not found.');
+
+        Http::assertSentCount(1);
     }
 
     public function test_history_endpoint_returns_context_from_knowledge_documents(): void
@@ -116,6 +135,21 @@ class BibleApiTest extends TestCase
             && $request['query'] === 'John 1:1 historical context commentary'
             && $request['filters']['source_types'] === ['commentary', 'church_father', 'article']
             && $request['filters']['book'] === 'John');
+        Http::assertSentCount(1);
+    }
+
+    public function test_history_interest_does_not_call_unrelated_sources(): void
+    {
+        Http::fake([
+            'knowledge.test/api/v1/knowledge/retrieve' => Http::response($this->retrievalResponse([])),
+        ]);
+
+        $this->getJson('/history?book=John&chapter=1&verse=1&interest=history')
+            ->assertOk()
+            ->assertJsonPath('data.history.availability.requested.0', 'commentary');
+
+        Http::assertSent(fn (Request $request): bool => $request['filters']['source_types'] === ['commentary', 'church_father', 'article']);
+        Http::assertSentCount(1);
     }
 
     public function test_history_endpoint_returns_safe_empty_payload_when_content_is_missing(): void
@@ -151,6 +185,21 @@ class BibleApiTest extends TestCase
 
         Http::assertSent(fn (Request $request): bool => $request['query'] === 'John 1:1 Catholic teaching doctrine'
             && $request['filters']['source_types'] === ['catechism', 'church_father', 'papal_document', 'council_document']);
+        Http::assertSentCount(1);
+    }
+
+    public function test_teachings_interest_does_not_call_unrelated_sources(): void
+    {
+        Http::fake([
+            'knowledge.test/api/v1/knowledge/retrieve' => Http::response($this->retrievalResponse([])),
+        ]);
+
+        $this->getJson('/teachings?book=John&chapter=1&verse=1&interest=teachings')
+            ->assertOk()
+            ->assertJsonPath('data.teachings.availability.requested.0', 'catechism');
+
+        Http::assertSent(fn (Request $request): bool => $request['filters']['source_types'] === ['catechism', 'church_father', 'papal_document', 'council_document']);
+        Http::assertSentCount(1);
     }
 
     public function test_teachings_endpoint_returns_empty_payload_when_sources_are_unavailable(): void
@@ -187,7 +236,120 @@ class BibleApiTest extends TestCase
             ->assertJsonPath('data.bible.verses.0.verse', 1)
             ->assertJsonPath('data.bible.sourceName', 'Douay-Rheims Bible')
             ->assertJsonPath('data.history.history.references.0.source_type', 'commentary')
-            ->assertJsonPath('data.teachings.teachings.references.0.reference', 'CCC 458');
+            ->assertJsonPath('data.teachings.teachings.references.0.reference', 'CCC 458')
+            ->assertJsonPath('data.meta.interest', 'study');
+
+        Http::assertSentCount(3);
+    }
+
+    public function test_study_interest_bible_requests_only_bible_context(): void
+    {
+        Http::fake([
+            'knowledge.test/api/v1/knowledge/reference/*' => Http::response($this->bibleChapterResponse()),
+            'knowledge.test/api/v1/knowledge/retrieve' => Http::response($this->retrievalResponse([])),
+        ]);
+
+        $this->getJson('/study?book=John&chapter=1&verse=1&interest=bible')
+            ->assertOk()
+            ->assertJsonPath('data.bible.verses.0.reference', 'John 1:1')
+            ->assertJsonPath('data.history.history.availability.status', 'not_requested')
+            ->assertJsonPath('data.teachings.teachings.availability.status', 'not_requested')
+            ->assertJsonPath('data.meta.requested_interests.0', 'bible');
+
+        Http::assertSentCount(1);
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/api/v1/knowledge/retrieve'));
+    }
+
+    public function test_study_interest_history_requests_only_historical_context(): void
+    {
+        Http::fake([
+            'knowledge.test/api/v1/knowledge/reference/*' => Http::response($this->bibleChapterResponse()),
+            'knowledge.test/api/v1/knowledge/retrieve' => Http::response($this->retrievalResponse([
+                $this->document('John 1:1 Historical Commentary', 'Historical note.', 'commentary', 'Haydock Commentary'),
+            ])),
+        ]);
+
+        $this->getJson('/study?book=John&chapter=1&verse=1&interest=history')
+            ->assertOk()
+            ->assertJsonPath('data.bible.metadata.availability.status', 'not_requested')
+            ->assertJsonPath('data.history.items.0', 'Historical note.')
+            ->assertJsonPath('data.teachings.teachings.availability.status', 'not_requested');
+
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/api/v1/knowledge/retrieve')
+            && $request['filters']['source_types'] === ['commentary', 'church_father', 'article']);
+    }
+
+    public function test_study_interest_teachings_requests_only_teaching_context(): void
+    {
+        Http::fake([
+            'knowledge.test/api/v1/knowledge/reference/*' => Http::response($this->bibleChapterResponse()),
+            'knowledge.test/api/v1/knowledge/retrieve' => Http::response($this->retrievalResponse([
+                $this->document('CCC 458', 'The Word became flesh for our salvation.', 'catechism', 'Catechism of the Catholic Church'),
+            ])),
+        ]);
+
+        $this->getJson('/study?book=John&chapter=1&verse=1&interest=teachings')
+            ->assertOk()
+            ->assertJsonPath('data.bible.metadata.availability.status', 'not_requested')
+            ->assertJsonPath('data.history.history.availability.status', 'not_requested')
+            ->assertJsonPath('data.teachings.items.0', 'The Word became flesh for our salvation.');
+
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/api/v1/knowledge/retrieve')
+            && $request['filters']['source_types'] === ['catechism', 'church_father', 'papal_document', 'council_document']);
+    }
+
+    public function test_missing_interest_preserves_full_study_behavior(): void
+    {
+        Http::fake([
+            'knowledge.test/api/v1/knowledge/reference/*' => Http::response($this->bibleChapterResponse()),
+            'knowledge.test/api/v1/knowledge/retrieve' => Http::sequence()
+                ->push($this->retrievalResponse([]))
+                ->push($this->retrievalResponse([])),
+        ]);
+
+        $this->getJson('/study?book=John&chapter=1&verse=1')
+            ->assertOk()
+            ->assertJsonPath('data.meta.interest', 'study')
+            ->assertJsonPath('data.meta.requested_interests.0', 'bible')
+            ->assertJsonPath('data.meta.requested_interests.1', 'history')
+            ->assertJsonPath('data.meta.requested_interests.2', 'teachings');
+
+        Http::assertSentCount(3);
+    }
+
+    public function test_study_endpoint_retries_transient_infrastructure_404_from_pooled_retrieval(): void
+    {
+        Http::fake([
+            'knowledge.test/api/v1/knowledge/reference/*' => Http::response($this->bibleChapterResponse()),
+            'knowledge.test/api/v1/knowledge/retrieve' => Http::sequence()
+                ->push($this->retrievalResponse([
+                    $this->document('John 1:1 Historical Commentary', 'Historical note.', 'commentary', 'Haydock Commentary'),
+                ]))
+                ->push('File not found.', 404)
+                ->push($this->retrievalResponse([
+                    $this->document('CCC 458', 'The Word became flesh for our salvation.', 'catechism', 'Catechism of the Catholic Church'),
+                ])),
+        ]);
+
+        $this->getJson('/study?book=John&chapter=1&verse=1')
+            ->assertOk()
+            ->assertJsonPath('data.history.items.0', 'Historical note.')
+            ->assertJsonPath('data.teachings.items.0', 'The Word became flesh for our salvation.');
+
+        Http::assertSentCount(4);
+    }
+
+    public function test_invalid_interest_is_rejected_before_knowledge_calls(): void
+    {
+        Http::fake();
+
+        $this->getJson('/study?book=John&chapter=1&verse=1&interest=alchemy')
+            ->assertStatus(400)
+            ->assertJsonStructure(['errors' => ['interest']]);
+
+        Http::assertNothingSent();
     }
 
     public function test_study_endpoint_returns_not_found_for_missing_bible_chapter(): void
@@ -288,6 +450,30 @@ class BibleApiTest extends TestCase
             ->assertJsonPath('data.verses.0.reference', 'Tobit 1:1');
 
         Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/api/v1/knowledge/reference/Tobit%201'));
+    }
+
+    public function test_scripture_references_are_constructed_deterministically(): void
+    {
+        $builder = new ScriptureReferenceBuilder;
+
+        $expectedReferences = [
+            'John 1:1' => ['book' => 'John', 'chapter' => 1, 'verse' => 1],
+            'John 3:16' => ['book' => 'John', 'chapter' => 3, 'verse' => 16],
+            'Tobit 1:1' => ['book' => 'Tobit', 'chapter' => 1, 'verse' => 1],
+            'Judith 1:1' => ['book' => 'Judith', 'chapter' => 1, 'verse' => 1],
+            'Wisdom 1:1' => ['book' => 'Wisdom', 'chapter' => 1, 'verse' => 1],
+            'Sirach 1:1' => ['book' => 'Sirach', 'chapter' => 1, 'verse' => 1],
+            'Baruch 1:1' => ['book' => 'Baruch', 'chapter' => 1, 'verse' => 1],
+            '1 Maccabees 1:1' => ['book' => '1 Maccabees', 'chapter' => 1, 'verse' => 1],
+            '2 Maccabees 1:1' => ['book' => '2 Maccabees', 'chapter' => 1, 'verse' => 1],
+        ];
+
+        foreach ($expectedReferences as $reference => $params) {
+            $this->assertSame(
+                $reference,
+                $builder->verseReference($params['book'], $params['chapter'], $params['verse']),
+            );
+        }
     }
 
     /**
