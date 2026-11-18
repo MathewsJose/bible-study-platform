@@ -1921,7 +1921,7 @@ To add another Catechism edition or translation, provide the same paragraph stru
 
 ### Church Fathers Importer
 
-The Church Fathers importer implements `KnowledgeImporterInterface` and uses the same source registry, DTO normalization, manifest tracking, persistence service, and embedding dispatch as Bible and Catechism imports. It is source-file driven: users provide appropriately licensed JSON files, and the importer preserves only explicit references supplied by the text or source metadata.
+The Church Fathers importer implements `KnowledgeImporterInterface` and uses the same source registry, DTO normalization, manifest tracking, persistence service, and embedding dispatch as Bible and Catechism imports. It is source-file driven: users provide appropriately licensed JSON files. The importer preserves supplied references and extracts explicit Bible citations written with Arabic or Roman-numeral chapter and verse numbers; ambiguous book abbreviations are left unresolved.
 
 Initial supported authors:
 

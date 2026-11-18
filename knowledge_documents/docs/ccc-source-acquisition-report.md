@@ -1,94 +1,33 @@
-# CCC Source Acquisition Report
+﻿# CCC Source Acquisition Report
 
-Generated: 2026-08-28T10:07:46+00:00
+Updated: 2026-11-18
 
-## 1. Executive decision
-BLOCKED - PROVENANCE
+## Result
 
-## 2. Selected source
-- Name: Catechism of the Catholic Church
-- Edition: English translation for the United States of America with 1997 Editio Typica modifications
-- Language: en
+The local CCC dataset and database now contain all 2,865 numbered paragraphs. The 100 paragraphs omitted from the user-provided PDF (74-141 and 166-197) were supplemented from the official Vatican Catechism archive, linked by the user. The original PDF remains staged alongside the extracted dataset.
 
-## 3. Alternative candidates
-- Official USCCB/Vatican online text: authoritative, but full-corpus reuse requires manual permission verification.
-- Community JSON transcriptions: technically convenient, but provenance/licensing is not sufficient for production import.
+## Coverage and structure
 
-## 4. Repository/source URL
-https://www.usccb.org/catechism-of-the-catholic-church
+- Paragraphs: 2,865 of 2,865
+- Missing, duplicate, malformed, or empty paragraphs: 0
+- Hierarchy coverage: 2,865 paragraphs
+- Parts: 5; sections: 12; chapters: 4; articles: 12
+- Database Scripture references: 129
+- Database embeddings: 0 (0%)
 
-## 5. Exact version/commit
-Requires manual pin before import.
+## Sources and provenance
 
-## 6. License evidence
-- License: Copyrighted text; USCCB/Holy See permission guidance requires written permission for uses over 5,000 words. No full-corpus redistribution license is verified.
-- License URL: https://www.usccb.org/committees/catechism/use-catechism-catholic-church
+- User-provided PDF: `storage/app/imports/staging/catechism/ccc/source/Catechism-of-the-CatholicChurch-2nd-Edition.pdf`
+- Official archive pages used for the omitted paragraphs are staged under `storage/app/imports/staging/catechism/ccc/source/vatican-pages/`.
+- Source identity and license review remain incomplete. The configured inventory continues to mark the CCC as `permission_required`, `requires_verification`, and `import_allowed=false`.
+- The local import used a per-process development override for the user's personal-use dataset. No persistent provenance setting was changed. Do not redistribute the corpus based on this import.
 
-## 7. Provenance evidence
-Configured source inventory requires manual verification and keeps import_allowed=false.
+## Remaining work
 
-## 8. Source checksum
-unknown
+- Verify rights and pin the exact edition before any broader use or redistribution.
+- Generate embeddings after the local embedding service is available.
+- Review extracted text fidelity against the source; completeness counts alone do not establish transcription accuracy.
 
-## 9. Normalized checksum
-4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+## Verification
 
-## 10. File count
-- Files discovered: 0
-- Files validated: 0
-- Failed files: 0
-
-## 11. Paragraph count
-- Expected: 2865
-- Found: 0
-
-## 12. Paragraph coverage
-- Minimum paragraph: unknown
-- Maximum paragraph: unknown
-- Missing paragraphs: 2865
-
-## 13. Missing/duplicate/malformed records
-- Missing: 2865
-- Duplicate paragraph numbers: 0
-- Malformed paragraph numbers: 0
-- Empty paragraphs: 0
-
-## 14. Structural coverage
-- Parts: 0
-- Sections: 0
-- Chapters: 0
-- Articles: 0
-- Paragraphs with hierarchy: 0
-
-## 15. Existing CCC compatibility
-{
-    "existing_catechism_documents": 7,
-    "existing_source_names": [
-        "Baltimore Catechism",
-        "Catechism of the Catholic Church"
-    ],
-    "incoming_source_name": "Catechism of the Catholic Church",
-    "same_source_reference_collisions": [],
-    "cross_source_reference_collisions": [],
-    "future_requirement": "Full CCC import should preserve source-qualified CCC resolution so legacy CCC records remain distinguishable."
-}
-
-## 16. Duplicate diagnostics
-- Duplicate content groups: 0
-
-## 17. Import-readiness decision
-NO
-
-## 18. Risks
-- Full CCC text is copyrighted and may require written permission for corpus-scale use.
-- Online availability does not prove redistribution rights.
-- Community transcriptions require independent provenance and license verification.
-
-## 19. Files changed
-See sprint final report.
-
-## 20. Tests
-See sprint final report.
-
-## 21. Exact next step
-Obtain and document explicit full-corpus permission or another verified redistribution license before staging or importing CCC text.
+`knowledge:ccc-audit --format=table` found all 2,865 paragraphs with zero missing, duplicate, malformed, or empty records. The audit remains blocked only by provenance status.

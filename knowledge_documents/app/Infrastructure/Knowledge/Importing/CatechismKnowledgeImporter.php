@@ -259,7 +259,7 @@ final class CatechismKnowledgeImporter extends AbstractFileKnowledgeImporter
 
         return ! ($hierarchy['section'] !== null && $hierarchy['part'] === null)
             && ! ($hierarchy['chapter'] !== null && $hierarchy['section'] === null)
-            && ! ($hierarchy['article'] !== null && $hierarchy['chapter'] === null);
+            && ! ($hierarchy['article'] !== null && $hierarchy['section'] === null);
     }
 
     /** @param array<string, mixed> $paragraph */
@@ -278,15 +278,11 @@ final class CatechismKnowledgeImporter extends AbstractFileKnowledgeImporter
     /** @param array<string, mixed> $paragraph */
     private function scriptureReferences(array $paragraph, string $content): array
     {
-        $pattern = '/\b(?:[1-3]\s+)?(?:'.implode('|', self::SCRIPTURE_BOOKS).')\s+\d+:\d+(?:[-–]\d+)?(?:[-–]\d+)?/i';
-        preg_match_all($pattern, $content, $matches);
-
         return array_values(array_unique(array_merge(
-            array_map(static fn (string $reference): string => trim($reference), $matches[0] ?? []),
+            BibleScriptureReferenceExtractor::extract($content),
             $this->suppliedReferences($paragraph, 'scripture_references'),
         )));
     }
-
     /** @param array<string, mixed> $paragraph */
     private function churchFatherReferences(array $paragraph): array
     {

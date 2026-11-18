@@ -15,6 +15,25 @@ final class ChurchFathersKnowledgeImporter extends AbstractFileKnowledgeImporter
 {
     /** @var list<string> */
     private const SUPPORTED_AUTHORS = [
+        'clement of rome',
+        'st. clement of rome',
+        'saint clement of rome',
+        'polycarp of smyrna',
+        'st. polycarp of smyrna',
+        'saint polycarp of smyrna',
+        'ignatius of antioch',
+        'st. ignatius of antioch',
+        'saint ignatius of antioch',
+        'justin martyr',
+        'st. justin martyr',
+        'saint justin martyr',
+        'irenaeus of lyons',
+        'st. irenaeus of lyons',
+        'saint irenaeus of lyons',
+        'cyprian of carthage',
+        'st. cyprian of carthage',
+        'saint cyprian of carthage',
+        'athanasius',
         'st. augustine',
         'saint augustine',
         'augustine',
@@ -24,6 +43,21 @@ final class ChurchFathersKnowledgeImporter extends AbstractFileKnowledgeImporter
         'st. john chrysostom',
         'saint john chrysostom',
         'john chrysostom',
+        'basil the great',
+        'st. basil the great',
+        'saint basil the great',
+        'gregory nazianzen',
+        'gregory of nazianzus',
+        'st. gregory nazianzen',
+        'cyril of jerusalem',
+        'st. cyril of jerusalem',
+        'ambrose',
+        'ambrose of milan',
+        'st. ambrose',
+        'jerome',
+        'st. jerome',
+        'leo the great',
+        'st. leo the great',
         'st. athanasius',
         'saint athanasius',
         'athanasius',
@@ -150,12 +184,20 @@ final class ChurchFathersKnowledgeImporter extends AbstractFileKnowledgeImporter
         $payload = $rawDocument->jsonPayload();
         $author = (string) ($payload['author'] ?? 'Unknown Author');
         $work = (string) ($payload['work'] ?? 'Unknown Work');
-        $sourceName = "{$author}, {$work}";
+        // Import manifests store source_name in a VARCHAR(255) column. Some
+        // historical volume headings are full descriptive sentences, so keep
+        // the manifest label bounded while retaining the complete work title
+        // in the normalized metadata below.
+        $sourceName = mb_substr("{$author}, {$work}", 0, 255);
         $language = (string) ($payload['language'] ?? $this->language($rawDocument));
         $documents = [];
 
         foreach ($this->filteredSections($rawDocument, $payload) as $section) {
-            $title = (string) ($section['title'] ?? $section['reference']);
+            $fullTitle = (string) ($section['full_title'] ?? $section['title'] ?? $section['reference']);
+            // Knowledge document titles are stored in a VARCHAR(255) column.
+            // Keep any longer source heading intact in metadata and bound only
+            // the display title used for persistence.
+            $title = mb_substr((string) ($section['title'] ?? $section['reference']), 0, 255);
             $reference = (string) $section['reference'];
             $content = trim((string) ($section['content'] ?? ''));
             $checksum = hash('sha256', $sourceName.'|'.$reference.'|'.$content);
@@ -173,6 +215,7 @@ final class ChurchFathersKnowledgeImporter extends AbstractFileKnowledgeImporter
                     'author' => $author,
                     'author_key' => $this->authorKey($author),
                     'work' => $work,
+                    'full_title' => $fullTitle,
                     'volume' => $section['volume'] ?? $payload['volume'] ?? null,
                     'section' => $section['section'] ?? $reference,
                     'chapter' => $section['chapter'] ?? null,
@@ -239,15 +282,11 @@ final class ChurchFathersKnowledgeImporter extends AbstractFileKnowledgeImporter
     /** @param array<string, mixed> $section */
     private function scriptureReferences(array $section, string $content): array
     {
-        $pattern = '/\b(?:[1-3]\s+)?(?:'.implode('|', self::SCRIPTURE_BOOKS).')\s+\d+:\d+(?:[-–]\d+)?/i';
-        preg_match_all($pattern, $content, $matches);
-
         return array_values(array_unique(array_merge(
-            array_map(static fn (string $reference): string => trim($reference), $matches[0] ?? []),
+            BibleScriptureReferenceExtractor::extract($content),
             $this->suppliedReferences($section, 'scripture_references'),
         )));
     }
-
     /** @param array<string, mixed> $section */
     private function catechismReferences(array $section, string $content): array
     {
