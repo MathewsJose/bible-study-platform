@@ -33,7 +33,7 @@
           <span aria-hidden="true"> · </span>
           <a :href="source.licenseUrl" target="_blank" rel="noopener noreferrer" class="underline decoration-slate-300 underline-offset-2 hover:text-[var(--accent)]">CC BY-SA 4.0</a>
         </template>
-        <figure v-if="source.imageUrl" class="mt-2 overflow-hidden rounded-lg border border-[var(--stroke)] bg-white dark:bg-slate-950">
+        <figure v-if="source.imageUrl" class="mt-2 overflow-hidden rounded-lg border border-[var(--stroke)] bg-white dark:bg-slate-800">
           <img
             :src="source.imageUrl"
             :alt="source.imageAlt"
@@ -49,7 +49,7 @@
             </span>
           </figcaption>
         </figure>
-        <details v-if="source.videoEmbedUrl" class="mt-2 overflow-hidden rounded-lg border border-[var(--stroke)] bg-white dark:bg-slate-950">
+        <details v-if="source.videoEmbedUrl" class="mt-2 overflow-hidden rounded-lg border border-[var(--stroke)] bg-white dark:bg-slate-800">
           <summary class="cursor-pointer px-2.5 py-2 text-[11px] font-medium text-slate-700 hover:text-[var(--accent)] dark:text-slate-200">
             Watch: {{ source.videoTitle }}
           </summary>

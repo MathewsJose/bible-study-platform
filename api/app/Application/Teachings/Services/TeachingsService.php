@@ -25,7 +25,8 @@ class TeachingsService
         string $version,
         string $book,
         int $chapter,
-        ?int $verse = null
+        ?int $verse = null,
+        bool $ragSupplement = false
     ): ChurchTeachingDTO {
         $normalizedBook = $this->references->normalizedBook($book);
 
@@ -62,7 +63,7 @@ class TeachingsService
                 $referencesForResponse = array_merge(...$itemSources);
                 $first = $records[0];
 
-                return new ChurchTeachingDTO(
+                $localTeachings = new ChurchTeachingDTO(
                     book: $normalizedBook,
                     chapter: $chapter,
                     verse: $verse,
@@ -83,6 +84,10 @@ class TeachingsService
                     items: array_values(array_filter($items, static fn (string $item): bool => trim($item) !== '')),
                     itemSources: $itemSources
                 );
+
+                return $ragSupplement
+                    ? $this->supplementLocalTeachings($localTeachings, $language, $version, $book, $chapter, $verse)
+                    : $localTeachings;
             }
         }
 
@@ -95,6 +100,79 @@ class TeachingsService
             teachings: $payload['teachings'],
             items: $payload['items'],
             itemSources: array_map(static fn (array $reference): array => [$reference], $payload['teachings']['references'])
+        );
+    }
+
+    private function supplementLocalTeachings(
+        ChurchTeachingDTO $local,
+        string $language,
+        string $version,
+        string $book,
+        int $chapter,
+        ?int $verse
+    ): ChurchTeachingDTO {
+        try {
+            $documents = $this->retrieveDocuments($language, $version, $book, $chapter, $verse);
+        } catch (KnowledgeServiceException) {
+            return $local;
+        }
+
+        if ($documents === []) {
+            return $local;
+        }
+
+        $items = $local->items;
+        $itemSources = $local->itemSources;
+        $references = $local->teachings['references'] ?? [];
+        $itemIndexes = [];
+        foreach ($items as $index => $item) {
+            $itemIndexes[strtolower(trim((string) $item))] = $index;
+        }
+
+        foreach ($documents as $document) {
+            $content = trim((string) ($document['content'] ?? ''));
+            if ($content === '') {
+                continue;
+            }
+
+            $source = [
+                'reference' => (string) ($document['reference'] ?? ''),
+                'source_name' => (string) ($document['source_name'] ?? ''),
+                'source_type' => (string) ($document['source_type'] ?? ''),
+                'title' => (string) ($document['title'] ?? ''),
+                'content' => $content,
+                'metadata' => is_array($document['metadata'] ?? null) ? $document['metadata'] : [],
+            ];
+            if ($source['reference'] !== '') {
+                $references[] = $source;
+            }
+
+            $key = strtolower($content);
+            if (array_key_exists($key, $itemIndexes)) {
+                $index = $itemIndexes[$key];
+                $itemSources[$index] = array_values(array_merge($itemSources[$index] ?? [], [$source]));
+                continue;
+            }
+
+            $itemIndexes[$key] = count($items);
+            $items[] = $content;
+            $itemSources[] = [$source];
+        }
+
+        $teachings = $local->teachings;
+        $teachings['references'] = $references;
+        $teachings['availability']['available'] = array_values(array_unique(array_merge(
+            $teachings['availability']['available'] ?? [],
+            array_filter(array_map(static fn (array $document): string => (string) ($document['source_type'] ?? ''), $documents))
+        )));
+
+        return new ChurchTeachingDTO(
+            book: $local->book,
+            chapter: $local->chapter,
+            verse: $local->verse,
+            teachings: $teachings,
+            items: $items,
+            itemSources: $itemSources
         );
     }
 

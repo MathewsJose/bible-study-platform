@@ -8,12 +8,12 @@
       <div class="flex items-start justify-between gap-4">
         <div>
           <p class="text-xs font-semibold uppercase tracking-[0.26em] text-[var(--accent)]">Historical Context</p>
-          <h2 class="mt-1.5 text-lg font-semibold text-slate-900">Background & Setting</h2>
+          <h2 class="mt-1.5 text-lg font-semibold text-slate-900 dark:text-slate-100">Background & Setting</h2>
         </div>
         <div class="flex shrink-0 items-center gap-2">
           <span
             v-if="historyStore.refreshing"
-            class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-slate-600"
+            class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-slate-600 dark:bg-slate-800 dark:text-slate-300"
           >
             Updating
           </span>
@@ -48,7 +48,7 @@
           </button>
         </div>
       </div>
-      <p class="mt-2 text-sm leading-6 text-slate-500">
+      <p class="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
         Historical facts and contextual notes for the selected book, chapter, and verse.
       </p>
     </div>
@@ -71,13 +71,13 @@
             v-else-if="!hasVerseSelected && !historyStore.references.length && !historyStore.items.length"
             message="Select a verse to populate this context column."
           />
-          <p v-else-if="!historyStore.references.length && !historyStore.items.length" class="rounded-xl border border-dashed border-[var(--stroke)] px-3.5 py-3 text-sm leading-6 text-slate-500" role="status">
+          <p v-else-if="!historyStore.references.length && !historyStore.items.length" class="rounded-xl border border-dashed border-[var(--stroke)] px-3.5 py-3 text-sm leading-6 text-slate-500 dark:text-slate-400" role="status">
             No source-backed background records match this passage.
           </p>
           <div v-else class="space-y-2.5">
             <div
               v-if="historyStore.error"
-              class="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm leading-6 text-rose-950"
+              class="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm leading-6 text-rose-950 dark:border-rose-900/70 dark:bg-rose-950/30 dark:text-rose-100"
             >
               <div class="flex flex-col gap-2">
                 <span>Could not refresh historical insight: {{ historyStore.error }}</span>
@@ -93,10 +93,25 @@
             <article
               v-for="(item, index) in historyStore.items"
               :key="`history-note-${index}`"
-              class="rounded-xl border border-[var(--stroke)] bg-white p-3.5 dark:bg-slate-950"
+              class="rounded-xl border border-[var(--stroke)] bg-white p-3.5 dark:bg-slate-800/80"
             >
-              <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">Background note</p>
-              <p class="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700 dark:text-slate-200">{{ item }}</p>
+              <span
+                class="mb-2 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]"
+                role="img"
+                aria-label="Historical context note"
+                title="Historical context note"
+              >
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="h-4 w-4">
+                  <circle cx="10" cy="10" r="7.25" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M10 5.5V10l3 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <p
+                class="whitespace-pre-wrap leading-6 text-slate-700 dark:text-slate-200"
+                :style="{ fontSize: `${0.875 * uiStore.readerTextScale}rem` }"
+              >
+                {{ item }}
+              </p>
               <SourceReferences v-if="historyStore.itemSources[index]?.length" class="mt-3" :references="historyStore.itemSources[index]" />
             </article>
           </div>
@@ -111,12 +126,14 @@ import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useHistoryStore } from '../../stores/historyStore';
 import { useSelectionStore } from '../../stores/selectionStore';
+import { useUiStore } from '../../stores/uiStore';
 import AppLoader from '../common/AppLoader.vue';
 import AppError from '../common/AppError.vue';
 import EmptyState from '../common/EmptyState.vue';
 import SourceReferences from '../common/SourceReferences.vue';
 
 const historyStore = useHistoryStore();
+const uiStore = useUiStore();
 defineProps({ fullscreen: { type: Boolean, default: false } });
 defineEmits(['collapse', 'toggle-fullscreen']);
 const selectionStore = useSelectionStore();

@@ -16,8 +16,8 @@ export const useHistoryStore = defineStore('history', () => {
     };
   });
 
-  async function loadHistoricalData(book, chapter, verse) {
-    return resource.load(book, chapter, verse);
+  async function loadHistoricalData(book, chapter, verse, language, version, ragSupplementEnabled) {
+    return resource.load(book, chapter, verse, language, version, ragSupplementEnabled);
   }
 
   async function retry() {

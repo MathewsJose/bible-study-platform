@@ -8,12 +8,12 @@
       <div class="flex items-start justify-between gap-4">
         <div>
           <p class="text-xs font-semibold uppercase tracking-[0.26em] text-[var(--accent)]">Church Teachings</p>
-          <h2 class="mt-1.5 text-lg font-semibold text-slate-900">Interpretation & Doctrine</h2>
+          <h2 class="mt-1.5 text-lg font-semibold text-slate-900 dark:text-slate-100">Interpretation & Doctrine</h2>
         </div>
         <div class="flex shrink-0 items-center gap-2">
           <span
             v-if="teachingsStore.refreshing"
-            class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-slate-600"
+            class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-slate-600 dark:bg-slate-800 dark:text-slate-300"
           >
             Updating
           </span>
@@ -48,7 +48,7 @@
           </button>
         </div>
       </div>
-      <p class="mt-2 text-sm leading-6 text-slate-500">
+      <p class="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
         Theological interpretation and doctrinal commentary for the selected passage.
       </p>
     </div>
@@ -71,13 +71,13 @@
             v-else-if="!hasVerseSelected && !teachingsStore.references.length && !teachingsStore.items.length"
             message="Select a verse to populate this teaching panel."
           />
-          <p v-else-if="!teachingsStore.references.length && !teachingsStore.items.length" class="rounded-xl border border-dashed border-[var(--stroke)] px-3.5 py-3 text-sm leading-6 text-slate-500" role="status">
+          <p v-else-if="!teachingsStore.references.length && !teachingsStore.items.length" class="rounded-xl border border-dashed border-[var(--stroke)] px-3.5 py-3 text-sm leading-6 text-slate-500 dark:text-slate-400" role="status">
             No source-backed teaching records match this passage.
           </p>
           <div v-else class="space-y-2.5">
             <div
               v-if="teachingsStore.error"
-              class="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm leading-6 text-rose-950"
+              class="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm leading-6 text-rose-950 dark:border-rose-900/70 dark:bg-rose-950/30 dark:text-rose-100"
             >
               <div class="flex flex-col gap-2">
                 <span>Could not refresh teachings: {{ teachingsStore.error }}</span>
@@ -93,10 +93,25 @@
             <article
               v-for="(item, index) in teachingsStore.items"
               :key="`teaching-note-${index}`"
-              class="rounded-xl border border-[var(--stroke)] bg-white p-3.5 dark:bg-slate-950"
+              class="rounded-xl border border-[var(--stroke)] bg-white p-3.5 dark:bg-slate-800/80"
             >
-              <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">Teaching note</p>
-              <p class="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700 dark:text-slate-200">{{ item }}</p>
+              <span
+                class="mb-2 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]"
+                role="img"
+                aria-label="Church teaching note"
+                title="Church teaching note"
+              >
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="h-4 w-4">
+                  <path d="M10 5.25C8.55 4.12 6.35 3.75 3 4.25v11c3.35-.5 5.55-.13 7 1 1.45-1.13 3.65-1.5 7-1v-11c-3.35-.5-5.55-.13-7 1Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M10 5.5v10.5M13 8h3m-1.5-1.5v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <p
+                class="whitespace-pre-wrap leading-6 text-slate-700 dark:text-slate-200"
+                :style="{ fontSize: `${0.875 * uiStore.readerTextScale}rem` }"
+              >
+                {{ item }}
+              </p>
               <SourceReferences v-if="teachingsStore.itemSources[index]?.length" class="mt-3" :references="teachingsStore.itemSources[index]" />
             </article>
           </div>
@@ -111,12 +126,14 @@ import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useTeachingsStore } from '../../stores/teachingsStore';
 import { useSelectionStore } from '../../stores/selectionStore';
+import { useUiStore } from '../../stores/uiStore';
 import AppLoader from '../common/AppLoader.vue';
 import AppError from '../common/AppError.vue';
 import EmptyState from '../common/EmptyState.vue';
 import SourceReferences from '../common/SourceReferences.vue';
 
 const teachingsStore = useTeachingsStore();
+const uiStore = useUiStore();
 defineProps({ fullscreen: { type: Boolean, default: false } });
 defineEmits(['collapse', 'toggle-fullscreen']);
 const selectionStore = useSelectionStore();

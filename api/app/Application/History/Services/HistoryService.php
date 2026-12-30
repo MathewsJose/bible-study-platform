@@ -23,7 +23,8 @@ class HistoryService
         string $version,
         string $book,
         int $chapter,
-        ?int $verse = null
+        ?int $verse = null,
+        bool $ragSupplement = false
     ): HistoricalContextDTO {
         $normalizedBook = $this->references->normalizedBook($book);
         if ($normalizedBook === 'john' && $chapter >= 1 && $chapter <= 21) {
@@ -35,7 +36,11 @@ class HistoryService
                 5 => John5HistoricalContextCatalog::records(),
                 default => John6to21HistoricalContextCatalog::records($chapter),
             };
-            return $this->localContext($normalizedBook, $chapter, $verse, $records);
+            $localContext = $this->localContext($normalizedBook, $chapter, $verse, $records);
+
+            return $ragSupplement
+                ? $this->supplementLocalContext($localContext, $language, $version, $book, $chapter, $verse)
+                : $localContext;
         }
 
         $payload = $this->buildPayload($this->retrieveDocuments($language, $version, $book, $chapter, $verse));
@@ -133,6 +138,79 @@ class HistoryService
                     'failed' => [],
                 ],
             ],
+            items: $items,
+            itemSources: $itemSources
+        );
+    }
+
+    private function supplementLocalContext(
+        HistoricalContextDTO $local,
+        string $language,
+        string $version,
+        string $book,
+        int $chapter,
+        ?int $verse
+    ): HistoricalContextDTO {
+        try {
+            $documents = $this->retrieveDocuments($language, $version, $book, $chapter, $verse);
+        } catch (KnowledgeServiceException) {
+            return $local;
+        }
+
+        if ($documents === []) {
+            return $local;
+        }
+
+        $items = $local->items;
+        $itemSources = $local->itemSources;
+        $references = $local->history['references'] ?? [];
+        $itemIndexes = [];
+        foreach ($items as $index => $item) {
+            $itemIndexes[strtolower(trim((string) $item))] = $index;
+        }
+
+        foreach ($documents as $document) {
+            $content = trim((string) ($document['content'] ?? ''));
+            if ($content === '') {
+                continue;
+            }
+
+            $source = [
+                'reference' => (string) ($document['reference'] ?? ''),
+                'source_name' => (string) ($document['source_name'] ?? ''),
+                'source_type' => (string) ($document['source_type'] ?? ''),
+                'title' => (string) ($document['title'] ?? ''),
+                'content' => $content,
+                'metadata' => is_array($document['metadata'] ?? null) ? $document['metadata'] : [],
+            ];
+            if ($source['reference'] !== '') {
+                $references[] = $source;
+            }
+
+            $key = strtolower($content);
+            if (array_key_exists($key, $itemIndexes)) {
+                $index = $itemIndexes[$key];
+                $itemSources[$index] = array_values(array_merge($itemSources[$index] ?? [], [$source]));
+                continue;
+            }
+
+            $itemIndexes[$key] = count($items);
+            $items[] = $content;
+            $itemSources[] = [$source];
+        }
+
+        $history = $local->history;
+        $history['references'] = $references;
+        $history['availability']['available'] = array_values(array_unique(array_merge(
+            $history['availability']['available'] ?? [],
+            array_filter(array_map(static fn (array $document): string => (string) ($document['source_type'] ?? ''), $documents))
+        )));
+
+        return new HistoricalContextDTO(
+            book: $local->book,
+            chapter: $local->chapter,
+            verse: $local->verse,
+            history: $history,
             items: $items,
             itemSources: $itemSources
         );

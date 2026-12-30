@@ -4,6 +4,7 @@ import { useBibleStore } from '../stores/bibleStore';
 import { useHistoryStore } from '../stores/historyStore';
 import { useTeachingsStore } from '../stores/teachingsStore';
 import { useSelectionStore } from '../stores/selectionStore';
+import { useUiStore } from '../stores/uiStore';
 
 let stopSelectionWatch = null;
 
@@ -12,8 +13,10 @@ export function useReaderData() {
   const bibleStore = useBibleStore();
   const historyStore = useHistoryStore();
   const teachingsStore = useTeachingsStore();
+  const uiStore = useUiStore();
 
   const { selectedBook, selectedChapter, selectedVerse, selectedLanguage, selectedVersion } = storeToRefs(selectionStore);
+  const { ragSupplementEnabled } = storeToRefs(uiStore);
 
   const selectionSnapshot = computed(() => ({
     book: selectedBook.value,
@@ -21,6 +24,7 @@ export function useReaderData() {
     verse: selectedVerse.value,
     language: selectedLanguage.value,
     version: selectedVersion.value,
+    ragSupplementEnabled: ragSupplementEnabled.value,
   }));
 
   async function syncSelection(currentSelection, previousSelection = null) {
@@ -41,14 +45,16 @@ export function useReaderData() {
         currentSelection.chapter,
         currentSelection.verse,
         currentSelection.language,
-        currentSelection.version
+        currentSelection.version,
+        currentSelection.ragSupplementEnabled
       ),
       teachingsStore.loadTeachingsData(
         currentSelection.book,
         currentSelection.chapter,
         currentSelection.verse,
         currentSelection.language,
-        currentSelection.version
+        currentSelection.version,
+        currentSelection.ragSupplementEnabled
       ),
     ];
 
@@ -72,7 +78,7 @@ export function useReaderData() {
 
   if (import.meta.client && stopSelectionWatch === null) {
     stopSelectionWatch = watch(
-      [selectedBook, selectedChapter, selectedVerse, selectedLanguage, selectedVersion],
+      [selectedBook, selectedChapter, selectedVerse, selectedLanguage, selectedVersion, ragSupplementEnabled],
       async (currentValues, previousValues) => {
         const currentSelection = {
           book: currentValues[0],
@@ -80,6 +86,7 @@ export function useReaderData() {
           verse: currentValues[2],
           language: currentValues[3],
           version: currentValues[4],
+          ragSupplementEnabled: currentValues[5],
         };
 
         const previousSelection = previousValues
@@ -89,6 +96,7 @@ export function useReaderData() {
               verse: previousValues[2],
               language: previousValues[3],
               version: previousValues[4],
+              ragSupplementEnabled: previousValues[5],
             }
           : null;
 

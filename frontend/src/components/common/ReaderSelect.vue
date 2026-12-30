@@ -9,14 +9,14 @@
       :aria-controls="listboxId"
       :aria-activedescendant="isOpen ? optionId(activeIndex) : undefined"
       aria-haspopup="listbox"
-      class="flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-rose-200 bg-white px-3 text-left text-sm font-semibold text-rose-900 transition-colors hover:border-rose-300 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 focus-visible:ring-offset-2"
+      class="flex h-10 w-full items-center justify-between gap-2 rounded-xl border border-rose-200 bg-white px-3 text-left text-sm font-semibold text-rose-900 transition-colors hover:border-rose-300 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 focus-visible:ring-offset-2 dark:border-rose-900/70 dark:bg-slate-900 dark:text-rose-200 dark:hover:border-rose-700 dark:hover:bg-slate-800 dark:focus-visible:ring-offset-slate-900"
       @click="toggle"
       @keydown="onTriggerKeydown"
     >
       <span class="truncate">{{ selectedOption?.label ?? '' }}</span>
       <svg
         aria-hidden="true"
-        class="h-4 w-4 shrink-0 text-rose-900 transition-transform"
+        class="h-4 w-4 shrink-0 text-rose-900 transition-transform dark:text-rose-200"
         :class="isOpen ? 'rotate-180' : ''"
         viewBox="0 0 20 20"
         fill="none"
@@ -31,12 +31,12 @@
       ref="listbox"
       role="listbox"
       :aria-label="ariaLabel"
-      class="absolute right-0 top-full z-50 mt-1 max-h-80 w-full min-w-max overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
+      class="absolute right-0 top-full z-50 mt-1 max-h-80 w-full min-w-max overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
     >
       <div v-for="group in normalizedGroups" :key="group.label" role="group" :aria-label="group.label || undefined">
         <div
           v-if="group.label"
-          class="px-2.5 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 first:pt-1"
+          class="px-2.5 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 first:pt-1 dark:text-slate-400"
         >
           {{ group.label }}
         </div>
@@ -121,8 +121,8 @@ function optionClass(option) {
   const active = option.index === activeIndex.value;
 
   if (selected && !active) return 'bg-rose-900 text-white';
-  if (active) return 'bg-rose-100 text-rose-900';
-  return 'text-slate-700 hover:bg-rose-50 hover:text-rose-900';
+  if (active) return 'bg-rose-100 text-rose-900 dark:bg-rose-950/70 dark:text-rose-100';
+  return 'text-slate-700 hover:bg-rose-50 hover:text-rose-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-rose-100';
 }
 
 async function show(index = selectedOption.value?.index ?? 0) {

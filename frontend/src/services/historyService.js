@@ -1,9 +1,16 @@
 import { apiGet } from './api';
 import { getSampleHistoricalData, getSupplementalHistoricalData } from './sampleData';
 
-export async function fetchHistoricalData(book, chapter, verse, language, version) {
+export async function fetchHistoricalData(book, chapter, verse, language, version, ragSupplementEnabled = false) {
   try {
-    const response = await apiGet('/history', { book, chapter, verse, language, version });
+    const response = await apiGet('/history', {
+      book,
+      chapter,
+      verse,
+      language,
+      version,
+      rag_supplement: ragSupplementEnabled ? 1 : 0,
+    });
     const references = response.history?.references ?? response.references ?? [];
     if (canUseSampleFallback(book, chapter, version)
       && !response.items?.length

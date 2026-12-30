@@ -23,6 +23,7 @@ class TeachingsController extends Controller
             'verse' => ['nullable', 'integer', 'min:1'],
             'language' => ['sometimes', 'string'],
             'version' => ['sometimes', 'string'],
+            'rag_supplement' => ['sometimes', 'boolean'],
             'interest' => ['sometimes', 'string', 'in:'.implode(',', KnowledgeInterest::values())],
         ]);
 
@@ -36,7 +37,8 @@ class TeachingsController extends Controller
                 version: strtolower((string) $request->query('version', config('bible.default_version', 'drb'))),
                 book: (string) $request->query('book'),
                 chapter: (int) $request->query('chapter'),
-                verse: $request->query->has('verse') ? (int) $request->query('verse') : null
+                verse: $request->query->has('verse') ? (int) $request->query('verse') : null,
+                ragSupplement: $request->boolean('rag_supplement')
             ));
         } catch (KnowledgeServiceException $exception) {
             $status = $this->publicStatus($exception->statusCode);
