@@ -16,8 +16,11 @@ export default defineNuxtConfig({
     storesDirs: ['./stores/**'],
   },
   runtimeConfig: {
+    knowledgeServiceBaseUrl: process.env.KNOWLEDGE_SERVICE_URL || 'http://localhost:8080',
     public: {
-      apiBaseUrl: process.env.NUXT_PUBLIC_API_BASE_URL || process.env.VITE_API_BASE_URL || '',
+      apiBaseUrl: process.env.NUXT_PUBLIC_API_BASE_URL
+        || process.env.VITE_API_BASE_URL
+        || (process.env.NODE_ENV === 'development' ? 'http://127.0.0.1:8000' : ''),
     },
   },
 });

@@ -1,6 +1,6 @@
 <template>
-  <section class="panel-surface overflow-hidden">
-    <div class="border-b border-[var(--stroke)] px-5 py-3">
+  <section class="panel-surface overflow-hidden xl:flex xl:h-full xl:min-h-0 xl:flex-col">
+    <div class="border-b border-[var(--stroke)] px-5 py-3 xl:flex-none">
       <div class="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
         <h2 class="text-2xl font-semibold tracking-tight text-slate-900">
           {{ selectedBook }} {{ selectedChapter }}
@@ -28,9 +28,13 @@
           {{ bibleStore.copyrightNotice }}
         </p>
       </div>
+      <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">
+        Source: {{ bibleStore.sourceName || 'Source unavailable' }}
+      </p>
     </div>
 
-    <Transition name="content-swap" mode="out-in">
+    <div class="reader-panel-scrollbar xl:min-h-0 xl:flex-1 xl:overflow-y-auto">
+      <Transition name="content-swap" mode="out-in">
       <div v-if="bibleStore.loading" :key="`${chapterKey}:loading`" class="px-5 py-8">
         <AppLoader message="Loading Bible text..." />
       </div>
@@ -71,7 +75,8 @@
         <TransitionGroup
           name="verse-list"
           tag="div"
-          class="mx-auto max-w-4xl"
+          class="mx-auto"
+          :class="wide ? 'w-full max-w-none' : 'max-w-4xl'"
           appear
         >
           <VerseItem
@@ -83,7 +88,8 @@
           />
         </TransitionGroup>
       </div>
-    </Transition>
+      </Transition>
+    </div>
   </section>
 </template>
 
@@ -96,6 +102,8 @@ import VerseItem from './VerseItem.vue';
 import AppLoader from '../common/AppLoader.vue';
 import AppError from '../common/AppError.vue';
 import EmptyState from '../common/EmptyState.vue';
+
+defineProps({ wide: { type: Boolean, default: false } });
 
 const selectionStore = useSelectionStore();
 const bibleStore = useBibleStore();

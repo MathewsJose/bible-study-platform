@@ -12,6 +12,7 @@ use App\Application\Knowledge\Retrieval\DTOs\RetrievalDiagnostics;
 use App\Application\Knowledge\Retrieval\DTOs\RetrievalResult;
 use App\Application\Knowledge\Services\LexicalSearchService;
 use App\Application\Knowledge\Services\SemanticSearchService;
+use App\Infrastructure\Observability\LangfuseTracer;
 use Illuminate\Support\Facades\Log;
 
 final readonly class RetrievalEngine
@@ -28,6 +29,7 @@ final readonly class RetrievalEngine
         private RerankerService $reranker,
         private ContextBuilder $context,
         private ScriptureRoutingRetrievalAdapter $scriptureRouter,
+        private LangfuseTracer $tracing,
     ) {}
 
     /**
@@ -40,6 +42,29 @@ final readonly class RetrievalEngine
         ?int $topK = null,
         ?int $contextLimit = null,
         bool $includeExplanations = true,
+    ): RetrievalResult {
+        return $this->tracing->run('rag.retrieval', [
+            'rag.profile' => $profile ?? 'default',
+            'rag.top_k' => $topK ?? (int) config('retrieval.default_top_k', 10),
+            'rag.has_filters' => $filters !== [],
+        ], fn (): RetrievalResult => $this->performRetrieval(
+            $query,
+            $profile,
+            $filters,
+            $topK,
+            $contextLimit,
+            $includeExplanations,
+        ));
+    }
+
+    /** @param array<string, mixed> $filters */
+    private function performRetrieval(
+        string $query,
+        ?string $profile,
+        array $filters,
+        ?int $topK,
+        ?int $contextLimit,
+        bool $includeExplanations,
     ): RetrievalResult {
         $startedAt = microtime(true);
         $timings = [];

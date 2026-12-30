@@ -53,6 +53,7 @@ use App\Infrastructure\Knowledge\Importing\ChurchFathersKnowledgeImporter;
 use App\Infrastructure\Knowledge\Graph\EloquentKnowledgeGraphRepository;
 use App\Infrastructure\Knowledge\Persistence\EloquentEmbeddingRepository;
 use App\Infrastructure\Knowledge\Persistence\EloquentKnowledgeDocumentRepository;
+use App\Infrastructure\Observability\LangfuseTracer;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -65,6 +66,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->singleton(LangfuseTracer::class);
         $this->app->bind(KnowledgeDocumentRepositoryInterface::class, EloquentKnowledgeDocumentRepository::class);
         $this->app->bind(EmbeddingRepositoryInterface::class, EloquentEmbeddingRepository::class);
         $this->app->bind(ResultFusionStrategyInterface::class, WeightedScoreFusionStrategy::class);

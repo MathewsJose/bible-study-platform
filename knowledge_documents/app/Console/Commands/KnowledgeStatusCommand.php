@@ -67,6 +67,7 @@ final class KnowledgeStatusCommand extends Command
             'bible' => [SourceType::BibleVerse->value, SourceType::BibleChapter->value],
             'catechism' => [SourceType::Catechism->value],
             'church_fathers' => [SourceType::ChurchFather->value],
+            'wikipedia_context' => [SourceType::Article->value],
             default => [],
         };
     }

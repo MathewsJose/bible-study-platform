@@ -14,5 +14,5 @@ export async function fetchTeachingsData(book, chapter, verse, language, version
 }
 
 function canUseSampleFallback(book, chapter, version) {
-  return book === 'John' && [1, 3].includes(Number(chapter)) && (!version || version === 'cpdv');
+  return book === 'John' && Number(chapter) === 3 && (!version || version === 'cpdv');
 }

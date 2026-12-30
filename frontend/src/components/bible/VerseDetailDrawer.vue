@@ -62,47 +62,46 @@
         <div class="flex-1 space-y-6 overflow-y-auto px-6 py-6">
           <Transition name="content-swap" mode="out-in">
             <section :key="referenceLabel" class="panel-surface-strong p-6">
-              <p class="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--accent)]">Selected Verse</p>
-              <p class="scripture-font mt-4 text-2xl leading-[1.8] text-slate-900 dark:text-slate-100">
-                {{ uiStore.activeVerse.text }}
-              </p>
+              <p class="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--accent)]">Selected Source</p>
+              <KnowledgeReferenceCard
+                class="mt-4"
+                :reference="referenceLabel"
+                :source="selectedSource"
+              />
             </section>
           </Transition>
 
           <Transition name="content-swap" mode="out-in">
-            <section v-if="activeTab === 'Translations'" :key="drawerContentKey" class="grid gap-4">
-              <article
-                v-for="translation in translationCards"
-                :key="translation.label"
-                class="panel-surface p-5"
-              >
-                <div class="flex items-center justify-between gap-4">
-                  <div>
-                    <p class="text-sm font-semibold text-slate-900 dark:text-slate-100">{{ translation.label }}</p>
-                    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ translation.caption }}</p>
-                  </div>
-                  <span class="rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--accent)]">
-                    {{ translation.badge }}
-                  </span>
-                </div>
-                <p class="scripture-font mt-4 text-lg leading-8 text-slate-800 dark:text-slate-100">
-                  {{ translation.text }}
-                </p>
-              </article>
+            <section v-if="activeTab === 'Translations'" :key="drawerContentKey" class="panel-surface p-5">
+              <p class="text-sm leading-7 text-slate-600 dark:text-slate-300">
+                The source text for this reference is shown above. Alternate translations are unavailable here.
+              </p>
             </section>
 
             <section v-else-if="activeTab === 'Commentary'" :key="drawerContentKey" class="grid gap-4 md:grid-cols-2">
               <article class="panel-surface p-5">
                 <p class="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--accent)]">Church Commentary</p>
-                <ul class="mt-4 space-y-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
-                  <li v-for="(item, index) in commentaryItems" :key="index">{{ item }}</li>
-                </ul>
+                <div v-if="teachingsStore.references.length" class="mt-4 space-y-3">
+                  <KnowledgeReferenceCard
+                    v-for="(source, index) in teachingsStore.references"
+                    :key="`${source.reference}-${index}`"
+                    :reference="source.reference"
+                    :source="source"
+                  />
+                </div>
+                <p v-else class="mt-4 text-sm leading-7 text-slate-500 dark:text-slate-400" role="status">No source-backed teaching records match this passage.</p>
               </article>
               <article class="panel-surface p-5">
                 <p class="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--accent)]">Historical Insight</p>
-                <ul class="mt-4 space-y-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
-                  <li v-for="(item, index) in historicalItems" :key="index">{{ item }}</li>
-                </ul>
+                <div v-if="historyStore.references.length" class="mt-4 space-y-3">
+                  <KnowledgeReferenceCard
+                    v-for="(source, index) in historyStore.references"
+                    :key="`${source.reference}-${index}`"
+                    :reference="source.reference"
+                    :source="source"
+                  />
+                </div>
+                <p v-else class="mt-4 text-sm leading-7 text-slate-500 dark:text-slate-400" role="status">No source-backed historical records match this passage.</p>
               </article>
             </section>
 
@@ -155,12 +154,15 @@ import { useHistoryStore } from '../../stores/historyStore';
 import { useStudyStore } from '../../stores/studyStore';
 import { useTeachingsStore } from '../../stores/teachingsStore';
 import { useUiStore } from '../../stores/uiStore';
+import { useBibleStore } from '../../stores/bibleStore';
+import KnowledgeReferenceCard from '../common/KnowledgeReferenceCard.vue';
 
 const uiStore = useUiStore();
 const bookmarkStore = useBookmarkStore();
 const studyStore = useStudyStore();
 const historyStore = useHistoryStore();
 const teachingsStore = useTeachingsStore();
+const bibleStore = useBibleStore();
 const { activeVerse } = storeToRefs(uiStore);
 const noteDraft = ref('');
 const tabs = ['Translations', 'Commentary', 'Notes'];
@@ -178,33 +180,18 @@ const referenceLabel = computed(() =>
     : ''
 );
 const drawerContentKey = computed(() => `${referenceLabel.value}:${activeTab.value}`);
+const selectedSource = computed(() => {
+  if (!activeVerse.value || bibleStore.sampleMode) {
+    return null;
+  }
 
-const translationCards = computed(() => {
-  const verseText = activeVerse.value?.text ?? '';
-  return [
-    { label: 'Reading Text', badge: 'Primary', caption: 'Current API reading text', text: verseText },
-    { label: 'Study Layout', badge: 'Ready', caption: 'Prepared for alternate translation feeds', text: verseText },
-    { label: 'Reflection View', badge: 'Focus', caption: 'A clean comparison surface for personal study', text: verseText },
-  ];
+  return {
+    reference: referenceLabel.value,
+    source_name: bibleStore.sourceName,
+    source_type: bibleStore.sourceType,
+    content: activeVerse.value.text,
+  };
 });
-
-const commentaryItems = computed(() =>
-  teachingsStore.items.length
-    ? teachingsStore.items
-    : [
-        'Commentary and theological notes will appear here when available for the selected verse.',
-        'The drawer is designed to scale into richer translation and commentary sources later.',
-      ]
-);
-
-const historicalItems = computed(() =>
-  historyStore.items.length
-    ? historyStore.items
-    : [
-        'Historical context appears here for background, culture, and timeline insight.',
-        'The layout keeps this context close without crowding the reading flow.',
-      ]
-);
 
 watch(activeVerse, (nextVerse) => {
   activeTab.value = 'Translations';

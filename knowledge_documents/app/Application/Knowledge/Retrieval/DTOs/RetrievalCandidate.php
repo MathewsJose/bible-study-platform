@@ -38,6 +38,21 @@ final readonly class RetrievalCandidate
     /** @return array<string, mixed> */
     public function toArray(bool $includeExplanation = true): array
     {
+        $metadata = array_intersect_key($this->document->metadata, array_flip([
+            'source_url',
+            'source_article_title',
+            'license',
+            'license_url',
+            'attribution',
+            'retrieved_at',
+            'source_revision',
+            'context_category',
+            'context_id',
+            'passage_reference',
+            'source_excerpt',
+            'context_summary',
+        ]));
+
         $payload = [
             'id' => $this->document->id,
             'source_type' => $this->document->sourceType,
@@ -50,6 +65,10 @@ final readonly class RetrievalCandidate
             'score_breakdown' => $this->scoreBreakdown,
             'stages' => $this->stages,
         ];
+
+        if ($metadata !== []) {
+            $payload['metadata'] = $metadata;
+        }
 
         if ($includeExplanation) {
             $payload['explanations'] = $this->explanations;

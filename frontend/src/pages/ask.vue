@@ -74,23 +74,14 @@
         <div class="rounded-2xl border border-[var(--stroke)] bg-white p-5 dark:bg-slate-950">
           <h2 class="text-xl font-semibold text-slate-900 dark:text-slate-50">Sources</h2>
           <div v-if="alpha.hasSources" class="mt-4 grid gap-3">
-            <button
+            <KnowledgeReferenceCard
               v-for="source in alpha.answer.sources"
               :key="source.id || source.reference"
-              type="button"
-              class="soft-ring rounded-2xl border border-[var(--stroke)] bg-slate-50 px-4 py-4 text-left transition hover:-translate-y-0.5 hover:bg-white dark:bg-slate-900 dark:hover:bg-slate-950"
-              @click="alpha.openReference(source.reference)"
-            >
-              <span class="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">
-                {{ sourceTypeLabel(source.source_type) }}
-              </span>
-              <span class="mt-2 block text-base font-semibold text-slate-900 dark:text-slate-100">
-                {{ source.reference }}
-              </span>
-              <span class="mt-1 block text-sm text-slate-500 dark:text-slate-400">
-                {{ source.title || source.source_name }}
-              </span>
-            </button>
+              :reference="source.reference"
+              :source="source"
+              selectable
+              @open="alpha.openReference"
+            />
           </div>
           <p v-else class="mt-4 rounded-2xl border border-dashed border-[var(--stroke)] px-4 py-5 text-sm text-slate-500 dark:text-slate-400">
             No supporting sources were returned.
@@ -149,18 +140,20 @@
         Opening {{ alpha.resolvingReference }}...
       </p>
       <div v-else-if="alpha.resolvedSource?.error" class="mt-4">
-        <AppError :message="alpha.resolvedSource.error" />
+        <p class="text-sm font-medium text-slate-500 dark:text-slate-400" role="status">
+          Source text unavailable.
+        </p>
       </div>
       <div v-else-if="resolvedDocument" class="mt-4 space-y-3">
-        <p class="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--accent)]">
-          {{ sourceTypeLabel(resolvedDocument.source_type) }}
-        </p>
-        <h3 class="text-xl font-semibold text-slate-900 dark:text-slate-50">{{ resolvedDocument.reference }}</h3>
-        <p class="text-sm font-medium text-slate-500 dark:text-slate-400">{{ resolvedDocument.title || resolvedDocument.source_name }}</p>
-        <p class="text-sm leading-7 text-slate-700 dark:text-slate-200">{{ resolvedDocument.content }}</p>
+        <KnowledgeReferenceCard
+          :reference="alpha.resolvingReference || resolvedDocument.reference"
+          :source="resolvedDocument"
+          selectable
+          @open="alpha.openReference"
+        />
       </div>
       <p v-else class="mt-4 text-sm leading-7 text-slate-500 dark:text-slate-400">
-        Click a returned citation to inspect the supporting source.
+        Click a returned citation to inspect its source and text.
       </p>
     </aside>
   </div>
@@ -168,9 +161,9 @@
 
 <script setup>
 import { computed } from 'vue';
-import AppError from '../components/common/AppError.vue';
+import KnowledgeReferenceCard from '../components/common/KnowledgeReferenceCard.vue';
 import { useAlphaAskStore } from '../stores/alphaAskStore';
-import { sourceTypeLabel } from '../services/knowledgeAlphaContract';
+import { normalizeKnowledgeDocument } from '../utils/knowledgeReferenceDisplay.js';
 
 const alpha = useAlphaAskStore();
 
@@ -179,16 +172,6 @@ const resolvedDocument = computed(() => {
     return null;
   }
 
-  const payload = alpha.resolvedSource?.data || alpha.resolvedSource || {};
-
-  if (Array.isArray(payload.results)) {
-    return payload.results[0] || null;
-  }
-
-  const document = payload.document || payload;
-
-  return document.reference || document.content || document.title || document.source_name
-    ? document
-    : null;
+  return normalizeKnowledgeDocument(alpha.resolvedSource);
 });
 </script>

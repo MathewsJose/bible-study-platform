@@ -46,7 +46,8 @@ class StudyService
             $bible = null;
         }
 
-        $documents = $this->retrieveRequestedContext($language, $book, $chapter, $verse, $interest);
+        $verseText = $verse === null || $bible === null ? null : $this->selectedVerseText($bible, $verse);
+        $documents = $this->retrieveRequestedContext($language, $book, $chapter, $verse, $verseText, $interest);
 
         if ($documents === null) {
             return null;
@@ -109,16 +110,17 @@ class StudyService
         string $book,
         int $chapter,
         ?int $verse,
+        ?string $verseText,
         KnowledgeInterest $interest
     ): ?array {
         $payloads = [];
 
         if ($this->sourceSelection->shouldRequest($interest, KnowledgeInterest::History)) {
-            $payloads['history'] = $this->historyService->retrievalPayload($language, $book, $chapter, $verse);
+            $payloads['history'] = $this->historyService->retrievalPayload($language, $book, $chapter, $verse, $verseText);
         }
 
         if ($this->sourceSelection->shouldRequest($interest, KnowledgeInterest::Teachings)) {
-            $payloads['teachings'] = $this->teachingsService->retrievalPayload($language, $book, $chapter, $verse);
+            $payloads['teachings'] = $this->teachingsService->retrievalPayload($language, $book, $chapter, $verse, $verseText);
         }
 
         if ($payloads === []) {
@@ -137,13 +139,32 @@ class StudyService
             throw $exception;
         }
 
-        return array_map(
-            static fn ($result): array => array_values(array_filter(
+        $documents = [];
+        foreach ($results as $interestKey => $result) {
+            $allowedSourceTypes = $this->sourceSelection->sourceTypesFor(
+                $interestKey === 'history' ? KnowledgeInterest::History : KnowledgeInterest::Teachings
+            );
+            $documents[$interestKey] = array_values(array_filter(
                 (array) Arr::get($result->data, 'context', []),
-                'is_array'
-            )),
-            $results
-        );
+                static fn (mixed $document): bool => is_array($document)
+                    && in_array((string) ($document['source_type'] ?? ''), $allowedSourceTypes, true)
+            ));
+        }
+
+        return $documents;
+    }
+
+    private function selectedVerseText(BibleChapterDTO $bible, int $verse): ?string
+    {
+        foreach ($bible->verses as $item) {
+            if ((int) ($item['verse'] ?? 0) === $verse) {
+                $text = trim((string) ($item['text'] ?? ''));
+
+                return $text === '' ? null : $text;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -180,6 +201,7 @@ class StudyService
             'verse' => $history->verse,
             'history' => $history->history,
             'items' => $history->items,
+            'itemSources' => $history->itemSources,
         ];
     }
 

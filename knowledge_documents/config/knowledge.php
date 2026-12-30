@@ -13,6 +13,7 @@ return [
             App\Infrastructure\Knowledge\Importing\BibleKnowledgeImporter::class,
             App\Infrastructure\Knowledge\Importing\CatechismKnowledgeImporter::class,
             App\Infrastructure\Knowledge\Importing\ChurchFathersKnowledgeImporter::class,
+            App\Infrastructure\Knowledge\Importing\WikipediaContextKnowledgeImporter::class,
         ],
     ],
     'reference_resolution' => [

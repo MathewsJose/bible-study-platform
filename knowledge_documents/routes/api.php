@@ -8,6 +8,8 @@ use App\Presentation\Http\Controllers\KnowledgeDocumentController;
 use App\Presentation\Http\Controllers\KnowledgeIntegrationController;
 use App\Presentation\Http\Controllers\RetrievalController;
 use App\Presentation\Http\Controllers\RetrievalEvaluationController;
+use App\Presentation\Http\Controllers\RagAdminOverviewController;
+use App\Http\Middleware\RequireRagAdminToken;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('documents')->group(function (): void {
@@ -22,6 +24,7 @@ Route::prefix('documents')->group(function (): void {
 });
 
 Route::post('/evaluations/retrieval', [RetrievalEvaluationController::class, 'store']);
+Route::get('/admin/rag/overview', RagAdminOverviewController::class)->middleware(RequireRagAdminToken::class);
 Route::post('/retrieval', [RetrievalController::class, 'store'])->middleware('throttle:knowledge-ai-retrieval');
 Route::post('/answers', [AnswerController::class, 'store'])->middleware('throttle:knowledge-ai-answer');
 Route::post('/agents/run', [AgentController::class, 'store'])->middleware('throttle:knowledge-ai-agent');

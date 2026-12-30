@@ -166,6 +166,22 @@ class BibleApiTest extends TestCase
             ->assertJsonPath('data.items', []);
     }
 
+    public function test_history_retrieves_context_when_verse_text_is_missing_from_knowledge_service(): void
+    {
+        Http::fake([
+            'knowledge.test/api/v1/knowledge/reference/*' => Http::response(['message' => 'Not found.'], 404),
+            'knowledge.test/api/v1/knowledge/retrieve' => Http::response($this->retrievalResponse([
+                $this->document('John 1:1 Historical Commentary', 'Historical note.', 'commentary', 'Haydock Commentary'),
+            ])),
+        ]);
+
+        $this->getJson('/history?book=John&chapter=1&verse=1')
+            ->assertOk()
+            ->assertJsonPath('data.history.summary', 'Historical note.');
+
+        Http::assertSentCount(2);
+    }
+
     public function test_teachings_endpoint_respects_source_availability(): void
     {
         Http::fake([
@@ -216,6 +232,22 @@ class BibleApiTest extends TestCase
             ->assertJsonPath('data.teachings.availability.unavailable.0', 'catechism');
     }
 
+    public function test_teachings_retrieves_context_when_verse_text_is_missing_from_knowledge_service(): void
+    {
+        Http::fake([
+            'knowledge.test/api/v1/knowledge/reference/*' => Http::response(['message' => 'Not found.'], 404),
+            'knowledge.test/api/v1/knowledge/retrieve' => Http::response($this->retrievalResponse([
+                $this->document('CCC 458', 'The Word became flesh.', 'catechism', 'Catechism of the Catholic Church'),
+            ])),
+        ]);
+
+        $this->getJson('/teachings?book=John&chapter=1&verse=1')
+            ->assertOk()
+            ->assertJsonPath('data.teachings.summary', 'The Word became flesh.');
+
+        Http::assertSentCount(2);
+    }
+
     public function test_study_endpoint_returns_combined_reader_payload(): void
     {
         Http::fake([
@@ -238,6 +270,86 @@ class BibleApiTest extends TestCase
             ->assertJsonPath('data.history.history.references.0.source_type', 'commentary')
             ->assertJsonPath('data.teachings.teachings.references.0.reference', 'CCC 458')
             ->assertJsonPath('data.meta.interest', 'study');
+
+        Http::assertSentCount(3);
+    }
+
+    public function test_history_endpoint_preserves_wikipedia_source_text_and_attribution(): void
+    {
+        Http::fake([
+            'knowledge.test/api/v1/knowledge/reference/*' => Http::response([
+                'data' => [
+                    'document' => [
+                        'reference' => 'John 2:1',
+                        'content' => 'And the third day, there was a marriage in Cana of Galilee: and the mother of Jesus was there.',
+                    ],
+                ],
+            ]),
+            'knowledge.test/api/v1/knowledge/retrieve' => Http::response($this->retrievalResponse([
+                array_merge(
+                    $this->document('John 2:1-11 [geographical]', 'Cana is in Galilee. Source text from Wikipedia: “Several villages in Galilee are possible candidates.”', 'article', 'Wikipedia'),
+                    [
+                        'metadata' => [
+                            'context_category' => 'geographical',
+                            'context_summary' => 'Cana is in Galilee.',
+                            'source_article_title' => 'Wedding at Cana',
+                            'source_url' => 'https://en.wikipedia.org/wiki/Wedding_at_Cana',
+                            'source_excerpt' => 'Several villages in Galilee are possible candidates.',
+                            'license' => 'CC BY-SA 4.0',
+                            'license_url' => 'https://creativecommons.org/licenses/by-sa/4.0/',
+                        ],
+                    ],
+                ),
+            ])),
+        ]);
+
+        $this->getJson('/history?book=John&chapter=2&verse=1')
+            ->assertOk()
+            ->assertJsonPath('data.history.references.0.source_name', 'Wikipedia')
+            ->assertJsonPath('data.history.references.0.content', 'Cana is in Galilee. Source text from Wikipedia: “Several villages in Galilee are possible candidates.”')
+            ->assertJsonPath('data.history.references.0.metadata.context_category', 'geographical')
+            ->assertJsonPath('data.history.references.0.metadata.source_url', 'https://en.wikipedia.org/wiki/Wedding_at_Cana')
+            ->assertJsonPath('data.items.0', 'Cana is in Galilee.');
+    }
+
+    public function test_reader_returns_the_bible_verse_when_luke_has_no_history_or_teaching_matches(): void
+    {
+        Http::fake([
+            'knowledge.test/api/v1/knowledge/reference/*' => Http::response([
+                'data' => [
+                    'document' => [
+                        'reference' => 'Luke 1',
+                        'source_type' => 'bible_chapter',
+                        'source_name' => 'Douay-Rheims Bible',
+                        'content' => '[1] Because many have gone about to compile a narration of the things that have been accomplished among us;',
+                        'metadata' => [
+                            'translation' => 'douay_rheims',
+                            'verses' => [[
+                                'verse' => 1,
+                                'reference' => 'Luke 1:1',
+                                'text' => 'Because many have gone about to compile a narration of the things that have been accomplished among us;',
+                            ]],
+                        ],
+                    ],
+                ],
+            ]),
+            'knowledge.test/api/v1/knowledge/retrieve' => Http::sequence()
+                ->push($this->retrievalResponse([]))
+                ->push($this->retrievalResponse([])),
+        ]);
+
+        $this->getJson('/study?book=Luke&chapter=1&verse=1&version=drb')
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.bible.verses.0.reference', 'Luke 1:1')
+            ->assertJsonPath('data.bible.verses.0.text', 'Because many have gone about to compile a narration of the things that have been accomplished among us;')
+            ->assertJsonPath('data.bible.sourceName', 'Douay-Rheims Bible')
+            ->assertJsonPath('data.history.history.availability.status', 'unavailable')
+            ->assertJsonPath('data.history.history.references', [])
+            ->assertJsonPath('data.history.items', [])
+            ->assertJsonPath('data.teachings.teachings.availability.status', 'unavailable')
+            ->assertJsonPath('data.teachings.teachings.references', [])
+            ->assertJsonPath('data.teachings.items', []);
 
         Http::assertSentCount(3);
     }

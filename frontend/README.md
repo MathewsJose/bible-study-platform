@@ -11,8 +11,9 @@ Bible Study Platform is a Nuxt-powered Bible reading application focused on clea
 - Highlights the selected verse and updates the side panels dynamically
 - Uses compact sticky sidebars with scrollable content for larger study notes
 - Includes local sample study data for `John 3`, plus an older `John 1` demo sample
-- Defaults to the public-domain `CPDV` translation and keeps `DRB` plus `NRSV-CE` available as alternate targets
-- Falls back to local sample content when no API base URL is configured
+- Loads complete public-domain `Douay-Rheims` and `CPDV` Bible text from frontend chunks without calling the API
+- Keeps `NRSV-CE` selectable, with a notice that its text is not bundled
+- Uses local sample study data for supported demo passages when study APIs are unavailable
 - Keeps existing content on screen while background refreshes complete
 
 ## SPA Behavior
@@ -94,28 +95,36 @@ VITE_API_BASE_URL=http://localhost:3000
 
 If no API base URL is set, the app uses local sample study data.
 
+## API Response Cache
+
+Browser API `GET` responses are cached in memory and IndexedDB. Cache keys include the API base URL, endpoint, and sorted query parameters, so Bible chapters are separated by book, chapter, language, and translation. Bible chapters stay fresh for seven days; history, teachings, combined study payloads, and public knowledge references stay fresh for one day.
+
+Fresh cached responses return immediately. Older responses up to 30 days old are also shown immediately while a background request refreshes the cache. Responses older than 30 days are fetched from the API before being shown. Cache storage is limited to 400 entries in IndexedDB and 100 in memory, and storage errors do not prevent API requests.
+
+Only `GET` responses use this cache. AI answers and feedback are `POST` requests and continue to call the API each time; private authenticated responses are not stored in the browser cache.
+
 ## Included Sample Data
 
-The app currently ships with built-in sample content for:
+The app ships with complete frontend Bible text for `Douay-Rheims` and `CPDV`. Study panel sample content is available for:
 
 - `John 3`
 - `John 1`
 - Historical context entries tied to the chapter and selected verses
 - Church teaching summaries tied to the chapter and selected verses
 
-Notes:
+Bible text notes:
 
-- The app defaults to `CPDV`; run the backend CPDV importer so a fresh backend returns full Catholic Bible content
-- `NRSV-CE` remains a selectable target, but should be backed by licensed content before production use
-- Connect a licensed Bible API or backend to serve full translation text in production
+- Bible chapters are loaded from lazy frontend data chunks and do not call the Bible API endpoint
+- `NRSV-CE` is selectable but has no bundled text; use a licensed source before enabling its content
 
 ## API Contract
 
-The app expects these endpoints:
+The study panels use these API endpoints:
 
-- `GET /bible?book=<book>&chapter=<chapter>`
 - `GET /history?book=<book>&chapter=<chapter>&verse=<verse>`
 - `GET /teachings?book=<book>&chapter=<chapter>&verse=<verse>`
+
+Bible chapters are loaded from frontend data and do not use `GET /bible`.
 
 Expected response shapes:
 

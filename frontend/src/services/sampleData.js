@@ -60,6 +60,12 @@ const JOHN_1_HISTORY = {
     'The expression “In the beginning” intentionally echoes Genesis 1:1, presenting Jesus as active in creation and framing the Gospel in cosmic rather than merely local terms.',
     'Many scholars place the Fourth Gospel near the end of the first century, often associating its final form with a Johannine Christian community in Asia Minor, possibly around Ephesus.',
     'The chapter moves from cosmic revelation to public witness, then to the first disciples, joining theology, testimony, and historical calling scenes in one narrative movement.',
+    'Papyrus Bodmer II (P66) preserves much of John, including its opening chapters. It is often dated around the late second or early third century, but scholars have argued that handwriting-based dating could extend later; it cannot date the Gospel’s original composition.',
+    'Al-Maghtas on the eastern bank of the Jordan is traditionally identified with Bethany beyond the Jordan. Archaeology documents later pilgrimage and baptism activity there, but cannot establish the exact first-century place named in John 1:28.',
+    'The place name in John 1:28 has a textual variant: manuscripts and early interpreters preserve both “Bethany” and “Bethabara.” Modern critical editors have noted the uncertainty, so the exact site should not be treated as settled.',
+    'John names Bethsaida as the hometown of Andrew, Peter, and Philip. Two archaeological sites, et-Tell and el-Araj, remain candidates; both have first-century remains and fishing equipment, so the identification is still debated.',
+    'Archaeology at Nazareth has found early Roman-period domestic structures, storage installations, pottery, and limestone vessels consistent with a Jewish village. These finds establish the settlement’s setting, not the historicity of Nathanael’s specific remark.',
+    'Stepped immersion pools have been found across Judea and Galilee, including near entrances to the Jerusalem Temple. They document the importance of ritual water purification in the period; John’s baptism should not simply be equated with every use of a mikveh.',
   ],
   verses: {
     1: [
@@ -70,6 +76,7 @@ const JOHN_1_HISTORY = {
     ],
     19: [
       'Questions from priests and Levites reflect the concern of Jerusalem authorities to evaluate prophetic movements and baptismal activity along the Jordan.',
+      'John names priests and Levites among the Jerusalem delegation, but verse 24 also connects the inquiry with Pharisees. Scholars debate how these groups related institutionally in this scene, so the passage should not be reduced to a single clearly defined council.',
     ],
     28: [
       'Bethany across the Jordan is presented as a remembered site of John the Baptist’s ministry, locating the opening testimony in a concrete geographical setting.',
@@ -79,54 +86,17 @@ const JOHN_1_HISTORY = {
     ],
     39: [
       'The mention of the hour suggests eyewitness memory and also fits John’s habit of assigning theological weight to time and appointed moments.',
+      'The “tenth hour” is often converted either to about 10 a.m. or about 4 p.m., depending on the proposed ancient timekeeping system. The text does not settle the modern clock time, so it is safer to retain the ambiguity.',
+    ],
+    41: [
+      'Andrew explains “Messiah” as “Christ,” connecting a Hebrew or Aramaic title meaning “anointed one” with its Greek equivalent. In Israel’s scriptures, anointing could describe kings and priests; the title carried varied hopes rather than one uniform political program.',
     ],
     46: [
       'Nathanael’s skepticism about Nazareth reflects the village’s obscurity rather than a formal scriptural rejection of the place.',
     ],
     51: [
       'The image of angels ascending and descending recalls Jacob’s ladder in Genesis 28, now centered on the Son of Man as the meeting place of heaven and earth.',
-    ],
-  },
-};
-
-const JOHN_1_TEACHINGS = {
-  chapter: [
-    'Catholic teaching reads John 1 as one of the clearest biblical witnesses to Christ’s true divinity and true humanity, especially in the confession that the Word became flesh.',
-    'The Church uses John 1:14 to articulate the doctrine of the Incarnation: the Son of God assumed human nature for our salvation.',
-    'John 1 also shapes Catholic teaching on divine adoption, since believers who receive Christ are made children of God by grace rather than by natural descent.',
-    'The chapter models Christian discipleship as witness, invitation, and abiding with Jesus, especially in the examples of John the Baptist, Andrew, Philip, and Nathanael.',
-  ],
-  verses: {
-    12: [
-      'The Church teaches that Christ grants believers real adoption as children of God, a grace deepened sacramentally in Baptism and lived through faith.',
-    ],
-    14: [
-      'The Catechism teaches that “the Word became flesh” reveals the mystery of the Incarnation: the Son truly took on human nature to save, heal, and elevate humanity.',
-      'Catholic tradition also sees in this verse the revelation of Christ as the new dwelling of God among his people, fulfilling the old covenant signs of divine presence.',
-    ],
-    16: [
-      '“Grace upon grace” has long been read as the superabundance of life given in Christ, surpassing what humanity could attain on its own.',
-    ],
-    17: [
-      'Catholic interpretation does not oppose Moses to Christ as false versus true, but sees the law fulfilled and brought to completion in Christ’s grace and truth.',
-    ],
-    29: [
-      'John’s title “Lamb of God” is central to Catholic sacrificial theology and is echoed in the liturgy before Holy Communion.',
-    ],
-    34: [
-      'John the Baptist’s testimony that Jesus is the Son of God stands as an early witness to Christ’s divine identity.',
-    ],
-    39: [
-      'The invitation to “come and see” is often used in Catholic spirituality as a pattern of vocation and discipleship grounded in encounter before explanation.',
-    ],
-    42: [
-      'Jesus’ renaming of Simon as Cephas is read within Catholic tradition as part of the apostolic foundation that culminates in Peter’s visible pastoral role.',
-    ],
-    49: [
-      'Nathanael’s confession joins royal and divine titles, showing how recognition of Jesus grows through encounter and revelation.',
-    ],
-    51: [
-      'Catholic theology sees the Son of Man here as the definitive mediator between God and humanity, the one in whom heaven and earth are reconciled.',
+      'Genesis 28 is a strong likely echo, but John 1:51 does not mention a ladder or Bethel by name. Scholarship cautions against importing every detail of Jacob’s dream into the verse; the exact scope of the allusion remains discussed.',
     ],
   },
 };
@@ -167,10 +137,312 @@ const JOHN_3_TEACHINGS = {
     16: [
       'John 3:16 is commonly read in Catholic teaching as a concise expression of God\'s love and the saving mission of the Son.',
       'Catholic theology connects this passage with the Incarnation, redemption, faith in Christ, and the gift of eternal life.',
-      'References: CCC 458, CCC 679',
     ],
   },
 };
+
+const bibleSource = (reference) => ({ source_name: 'Bible', reference });
+const catechismSource = (reference) => ({
+  source_name: 'Catechism of the Catholic Church',
+  reference,
+  source_url: 'https://www.vatican.va/archive/ENG0015/_INDEX.HTM',
+});
+const wikipediaJohnSource = {
+  source_name: 'Gospel of John · Wikipedia',
+  reference: 'Date, authorship, and structure',
+  source_url: 'https://en.wikipedia.org/w/index.php?title=Gospel_of_John&oldid=1381542667',
+  license_url: 'https://creativecommons.org/licenses/by-sa/4.0/',
+};
+
+const JOHN_1_HISTORY_SOURCES = {
+  chapter: [
+    [bibleSource('John 1:1-18')],
+    [bibleSource('John 1:1'), bibleSource('Genesis 1:1')],
+    [wikipediaJohnSource],
+    [bibleSource('John 1:19-51'), wikipediaJohnSource],
+    [
+      {
+        source_name: 'CSNTM manuscript catalog',
+        reference: 'Papyrus P66 (Bodmer II), John 1:1-14:26',
+        source_url: 'https://manuscripts.csntm.org/Manuscript/Group/GA_P66_Bodmer',
+        image_url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Papyrus66.jpg?width=600',
+        image_alt: 'A leaf of Papyrus 66, an early manuscript witness to the Gospel of John',
+        image_caption: 'Papyrus 66 (P.Bodmer II), an early manuscript witness to John. The manuscript is commonly dated to around the late second or early third century; exact palaeographic dating is debated.',
+        image_credit: 'Unknown 3rd-century scribe / Wikimedia Commons',
+        image_source_url: 'https://commons.wikimedia.org/wiki/File:Papyrus66.jpg',
+        image_license_url: 'https://creativecommons.org/publicdomain/mark/1.0/',
+        image_license_label: 'Public Domain Mark 1.0',
+      },
+      {
+        source_name: 'Macquarie University research repository',
+        reference: 'The limits of palaeographic dating for P66',
+        source_url: 'https://researchers.mq.edu.au/en/publications/the-limits-of-palaeographic-dating-of-literary-papyri-some-observ/',
+      },
+    ],
+    [
+      bibleSource('John 1:28'),
+      {
+        source_name: 'UNESCO World Heritage Centre',
+        reference: 'Bethany Beyond the Jordan (Al-Maghtas)',
+        source_url: 'https://whc.unesco.org/en/list/1446',
+        image_url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Al-Maghtas%2C_2019_%2801%29.jpg/960px-Al-Maghtas%2C_2019_%2801%29.jpg',
+        image_alt: 'View of Al-Maghtas on the Jordan River, photographed from Qasr al-Yahud in 2019',
+        image_caption: 'Al-Maghtas viewed from the opposite bank of the Jordan River.',
+        image_credit: 'Bahnfrend / Wikimedia Commons',
+        image_source_url: 'https://commons.wikimedia.org/wiki/File:Al-Maghtas,_2019_(01).jpg',
+        image_license_url: 'https://creativecommons.org/licenses/by-sa/4.0/',
+        video_title: 'Uncovering Bethany Beyond the Jordan',
+        video_embed_url: 'https://www.youtube-nocookie.com/embed/-gOrx3d8f4I',
+        video_page_url: 'https://www.youtube.com/watch?v=-gOrx3d8f4I',
+        video_note: 'A documentary from the site operator presenting its traditional identification. The exact location of John 1:28 is not archaeologically established.',
+      },
+    ],
+    [
+      bibleSource('John 1:28'),
+      {
+        source_name: 'New Testament Studies (Cambridge University Press)',
+        reference: 'Textual and geographical discussion of Bethany beyond the Jordan',
+        source_url: 'https://www.cambridge.org/core/journals/new-testament-studies/article/abs/bethany-beyond-the-jordan-the-significance-of-a-johannine-motif/45E4D4BED07FFAFA86BF4190993DBFC1',
+      },
+    ],
+    [
+      bibleSource('John 1:44'),
+      {
+        source_name: 'Biblical Archaeology Review',
+        reference: 'The Great Bethsaida Debate',
+        source_url: 'https://www.biblicalarchaeology.org/daily/biblical-sites-places/biblical-archaeology-places/the-great-bethsaida-debate/',
+        image_url: 'https://upload.wikimedia.org/wikipedia/commons/9/9b/Et-Tell_House_of_a_fisherman.jpg',
+        image_alt: 'Drawing of a fisherman’s house at et-Tell, one proposed location for Bethsaida',
+        image_caption: 'Drawing of a fisherman’s house at et-Tell, one candidate site for Bethsaida.',
+        image_credit: 'Hoshvilim; cropped by Jacek555 / Wikimedia Commons',
+        image_source_url: 'https://commons.wikimedia.org/wiki/File:Et-Tell_House_of_a_fisherman.jpg',
+        image_license_url: 'https://creativecommons.org/licenses/by-sa/4.0/',
+        video_title: 'Three Decades of Excavations at Bethsaida',
+        video_embed_url: 'https://www.youtube-nocookie.com/embed/5d8U6g9QN3s',
+        video_page_url: 'https://www.youtube.com/watch?v=5d8U6g9QN3s',
+        video_note: 'Professor Rami Arav reviews excavations at et-Tell, one proposed Bethsaida site. The identification remains debated.',
+      },
+    ],
+    [
+      bibleSource('John 1:46'),
+      {
+        source_name: 'The Bible and Interpretation',
+        reference: 'The Archaeology of Nazareth in the Early First Century',
+        source_url: 'https://bibleinterp.arizona.edu/articles/archaeology-nazareth-early-first-century',
+      },
+      {
+        source_name: 'Israel Antiquities Authority excavation report (JSTOR)',
+        reference: 'Settlement history of Nazareth in the Iron Age and Early Roman Period',
+        source_url: 'https://www.jstor.org/stable/26910307',
+        image_url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Excavations_Homes_with_back_rooms_Church_of_the_Annunciation_200704.JPG?width=960',
+        image_alt: 'Excavated stone domestic structures beneath the Church of the Annunciation in Nazareth',
+        image_caption: 'Excavated ancient domestic structures at Nazareth, illustrating the village setting. The photograph shows remains at the Annunciation site, not a proven home of Jesus.',
+        image_credit: 'gugganij / Wikimedia Commons',
+        image_source_url: 'https://commons.wikimedia.org/wiki/File:Excavations_Homes_with_back_rooms_Church_of_the_Annunciation_200704.JPG',
+        image_license_url: 'https://creativecommons.org/licenses/by-sa/3.0/',
+        image_license_label: 'CC BY-SA 3.0',
+        video_title: 'Ken Dark: The Archaeology of Jesus’ Nazareth',
+        video_embed_url: 'https://www.youtube-nocookie.com/embed/t-kcZIgwPKQ',
+        video_page_url: 'https://www.youtube.com/watch?v=t-kcZIgwPKQ',
+        video_note: 'A lecture on archaeological evidence for Roman-period Nazareth. Archaeology gives context for the village; it cannot verify Nathanael’s specific words in John 1:46.',
+      },
+    ],
+    [
+      bibleSource('John 1:25-34'),
+      {
+        source_name: 'Brill Encyclopedia of Early Christianity',
+        reference: 'Rick Bonnie, “Bath/Mikveh” (archaeological survey)',
+        source_url: 'https://doi.org/10.1163/2589-7993_EECO_SIM_00000401',
+        image_url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Mikvah_-_goldberg.jpg?width=960',
+        image_alt: 'Stone steps descending into an ancient Jewish ritual immersion pool',
+        image_caption: 'A photographed ritual bath described as dating to Temple times. It illustrates the form of a mikveh; it is not evidence about the exact location or practice described in John 1.',
+        image_credit: 'Joe Goldberg / Wikimedia Commons',
+        image_source_url: 'https://commons.wikimedia.org/wiki/File:Mikvah_-_goldberg.jpg',
+        image_license_url: 'https://creativecommons.org/licenses/by-sa/2.0/',
+        image_license_label: 'CC BY-SA 2.0',
+        video_title: 'Second Temple Period Ritual Bath Discovered in the City of David',
+        video_embed_url: 'https://www.youtube-nocookie.com/embed/gu4dV5T2YYY',
+        video_page_url: 'https://www.youtube.com/watch?v=gu4dV5T2YYY',
+        video_note: 'A City of David / Israel Antiquities Authority report on a recently excavated mikveh in Jerusalem. It is an archaeological comparison, not the site of John’s baptism.',
+      },
+    ],
+  ],
+  verses: {
+    1: [[
+      bibleSource('John 1:1-5'),
+      bibleSource('Genesis 1:1'),
+      {
+        source_name: 'Scriptura (University of the Free State)',
+        reference: 'Annette Evans, “Jesus the Word as Creator in John 1:1-3”',
+        source_url: 'https://www.scielo.org.za/pdf/scriptur/v115/07.pdf',
+      },
+    ]],
+    14: [[bibleSource('John 1:14'), bibleSource('Exodus 25:8')]],
+    19: [
+      [bibleSource('John 1:19-28')],
+      [{
+        source_name: 'New Testament Studies (Cambridge University Press)',
+        reference: 'Relationships between Pharisees and chief priests in John and Josephus',
+        source_url: 'https://www.cambridge.org/core/journals/new-testament-studies/article/abs/relationships-between-pharisees-and-chief-priests-some-observations-on-the-texts-in-matthew-john-and-josephus/AA31BA4EE864C11ED9860F35BA8C08D2',
+      }],
+    ],
+    28: [[bibleSource('John 1:28')]],
+    29: [[
+      bibleSource('John 1:29'),
+      bibleSource('Exodus 12:1-13'),
+      bibleSource('Isaiah 53:7'),
+      {
+        source_name: 'Journal of the Evangelical Theological Society',
+        reference: 'Paul M. Hoskins, “Deliverance from Death by the True Passover Lamb”',
+        source_url: 'https://etsjets.org/wp-content/uploads/2010/06/files_JETS-PDFs_52_52-2_JETS-52-2-285-299-Hoskins.pdf',
+      },
+    ]],
+    39: [
+      [bibleSource('John 1:35-39')],
+      [{
+        source_name: 'Biblica et Patristica Thoruniensia',
+        reference: 'Roman versus Jewish reckoning of hours in the Gospel of John',
+        source_url: 'https://repozytorium.kul.pl/server/api/core/bitstreams/09407eee-3481-438e-b2c6-f9a4639f2f9e/content',
+      }],
+    ],
+    41: [[
+      bibleSource('John 1:41'),
+      {
+        source_name: 'NET Bible study notes',
+        reference: 'Meaning of “Messiah” and “Christ” in John 1:41',
+        source_url: 'https://classic.net.bible.org/bible.php/b/d/verse.php?book=Joh&chapter=1&verse=41',
+      },
+    ]],
+    46: [[bibleSource('John 1:43-46')]],
+    51: [
+      [bibleSource('John 1:51'), bibleSource('Genesis 28:10-17')],
+      [{
+        source_name: 'Verbum Vitae / John Paul II Catholic University of Lublin',
+        reference: 'Method for evaluating the Genesis 28 allusion in John 1:51',
+        source_url: 'https://czasopisma.kul.pl/index.php/ba/article/download/18930/17062/110077',
+      }],
+    ],
+  },
+};
+
+const JOHN_5_HISTORY = {
+  chapter: [
+    'Archaeological excavations at Bethesda exposed two adjacent pools. Their arrangement may help explain John’s unusual description of five porticoes, though interpretations of the site’s phases and use remain debated.',
+  ],
+};
+
+const JOHN_5_HISTORY_SOURCES = {
+  chapter: [[
+    bibleSource('John 5:2-9'),
+    {
+      source_name: 'Revue Biblique (Peeters Publishers)',
+      reference: 'The Pool(s) of Bethesda and the Healing in John 5',
+      source_url: 'https://poj.peeters-leuven.be/content.php?id=3206458&journal_code=RBI&url=article',
+    },
+  ]],
+};
+
+const JOHN_9_HISTORY = {
+  chapter: [
+    'A large stepped pool from Jerusalem’s late Second Temple period was uncovered near the traditional Siloam area in 2004. It is often identified with the pool in John 9, but the precise identification is debated by archaeologists.',
+  ],
+};
+
+const JOHN_9_HISTORY_SOURCES = {
+  chapter: [[
+    bibleSource('John 9:1-11'),
+    {
+      source_name: 'Biblical Archaeology Review',
+      reference: 'Siloam Pool: identification and excavation history',
+      source_url: 'https://www.biblicalarchaeology.org/daily/ancient-cultures/ancient-israel/rethinking-the-pool-of-siloam/',
+    },
+  ]],
+};
+
+const JOHN_18_HISTORY = {
+  chapter: [
+    'A Latin inscription found at Caesarea names Pontius Pilate and gives his title as prefect of Judaea. It independently confirms the Roman official named in the Passion narratives, but it does not verify the details of Jesus’ trial.',
+  ],
+};
+
+const JOHN_18_HISTORY_SOURCES = {
+  chapter: [[
+    bibleSource('John 18:28-19:16'),
+    {
+      source_name: 'The Israel Museum, Jerusalem',
+      reference: 'Latin dedicatory inscription mentioning Pontius Pilate',
+      source_url: 'https://www.imj.org.il/en/node/6580989',
+    },
+  ]],
+};
+
+const JOHN_21_HISTORY = {
+  chapter: [
+    'A wooden fishing boat recovered from the Sea of Galilee in 1986 has been dated to the first century BCE or CE. It helps illustrate the kinds of boats used in the region; there is no evidence that it belonged to Jesus or his disciples.',
+  ],
+};
+
+const JOHN_21_HISTORY_SOURCES = {
+  chapter: [[
+    bibleSource('John 21:1-11'),
+    {
+      source_name: 'Religious Studies Center, Brigham Young University',
+      reference: 'Archaeological survey of first-century Capernaum and the Sea of Galilee boat',
+      source_url: 'https://rsc.byu.edu/ministry-peter-chief-apostle/simon-peter-capernaum-archaeological-survey-first-century-village',
+    },
+  ]],
+};
+
+const JOHN_3_HISTORY_SOURCES = {
+  chapter: [[bibleSource('John 3:1-15'), bibleSource('Numbers 21:4-9')], [bibleSource('John 3:16-36')]],
+  verses: { 16: [[bibleSource('John 3:16-17')], [bibleSource('John 3:16-17')]] },
+};
+
+const JOHN_3_TEACHING_SOURCES = {
+  chapter: [
+    [bibleSource('John 3:1-15'), catechismSource('CCC 1215'), catechismSource('CCC 1257')],
+    [bibleSource('John 3:16-17'), catechismSource('CCC 458'), catechismSource('CCC 679')],
+  ],
+  verses: {
+    16: [
+      [bibleSource('John 3:16'), catechismSource('CCC 458'), catechismSource('CCC 679')],
+      [bibleSource('John 3:16-17'), catechismSource('CCC 458'), catechismSource('CCC 679')],
+    ],
+  },
+};
+
+function selectedNoteSources(sourceSet, verse, chapterNoteCount = 2) {
+  if (verse == null) return sourceSet.chapter;
+  return [...sourceSet.chapter.slice(0, chapterNoteCount), ...(sourceSet.verses[Number(verse)] ?? [])];
+}
+
+export function getSupplementalHistoricalData(book, chapter, verse) {
+  if (book !== 'John' || Number(chapter) !== 1) return { items: [], itemSources: [] };
+
+  const supplementalIndexes = verse == null
+    ? [4, 5, 6, 7, 8, 9]
+    : (Number(verse) === 1 || Number(verse) === 14
+        ? [4]
+        : (Number(verse) === 28
+            ? [5, 6]
+            : (Number(verse) === 44
+                ? [7]
+                : (Number(verse) === 46
+                    ? [8]
+                    : ([25, 26, 27, 29, 30, 31, 32, 33, 34].includes(Number(verse)) ? [9] : [])))));
+  const supplementalVerseNoteIndex = ({ 19: 1, 39: 1, 41: 0, 51: 1 })[Number(verse)];
+
+  return {
+    items: [
+      ...supplementalIndexes.map((index) => JOHN_1_HISTORY.chapter[index]),
+      ...(supplementalVerseNoteIndex == null ? [] : [JOHN_1_HISTORY.verses[Number(verse)][supplementalVerseNoteIndex]]),
+    ],
+    itemSources: [
+      ...supplementalIndexes.map((index) => JOHN_1_HISTORY_SOURCES.chapter[index]),
+      ...(supplementalVerseNoteIndex == null ? [] : [JOHN_1_HISTORY_SOURCES.verses[Number(verse)][supplementalVerseNoteIndex]]),
+    ],
+  };
+}
 
 export function getSampleBibleContent(book, chapter, version = 'cpdv') {
   if (book === 'John' && Number(chapter) === 3) {
@@ -221,19 +493,48 @@ export function getSampleBibleContent(book, chapter, version = 'cpdv') {
 }
 
 export function getSampleHistoricalData(book, chapter, verse) {
+  if (book === 'John' && Number(chapter) === 5) {
+    return { items: JOHN_5_HISTORY.chapter, itemSources: JOHN_5_HISTORY_SOURCES.chapter };
+  }
+
+  if (book === 'John' && Number(chapter) === 9) {
+    return { items: JOHN_9_HISTORY.chapter, itemSources: JOHN_9_HISTORY_SOURCES.chapter };
+  }
+
+  if (book === 'John' && Number(chapter) === 18) {
+    return { items: JOHN_18_HISTORY.chapter, itemSources: JOHN_18_HISTORY_SOURCES.chapter };
+  }
+
+  if (book === 'John' && Number(chapter) === 21) {
+    return { items: JOHN_21_HISTORY.chapter, itemSources: JOHN_21_HISTORY_SOURCES.chapter };
+  }
+
   if (book === 'John' && Number(chapter) === 3) {
     return {
       items: verse == null
         ? JOHN_3_HISTORY.chapter
         : [...JOHN_3_HISTORY.chapter.slice(0, 1), ...(JOHN_3_HISTORY.verses[Number(verse)] ?? [])],
+      itemSources: selectedNoteSources(JOHN_3_HISTORY_SOURCES, verse, 1),
     };
   }
 
   if (book === 'John' && Number(chapter) === 1) {
+    const items = verse == null
+      ? JOHN_1_HISTORY.chapter
+      : [...JOHN_1_HISTORY.chapter.slice(0, 2), ...(JOHN_1_HISTORY.verses[Number(verse)] ?? [])];
+    const itemSources = selectedNoteSources(JOHN_1_HISTORY_SOURCES, verse);
+    const supplemental = verse == null ? { items: [], itemSources: [] } : getSupplementalHistoricalData(book, chapter, verse);
+    const additionalSupplemental = supplemental.items.reduce((result, item, index) => {
+      if (!items.includes(item)) {
+        result.items.push(item);
+        result.itemSources.push(supplemental.itemSources[index]);
+      }
+      return result;
+    }, { items: [], itemSources: [] });
+
     return {
-      items: verse == null
-        ? JOHN_1_HISTORY.chapter
-        : [...JOHN_1_HISTORY.chapter.slice(0, 2), ...(JOHN_1_HISTORY.verses[Number(verse)] ?? [])],
+      items: [...items, ...additionalSupplemental.items],
+      itemSources: [...itemSources, ...additionalSupplemental.itemSources],
     };
   }
 
@@ -248,14 +549,7 @@ export function getSampleTeachingsData(book, chapter, verse) {
       items: verse == null
         ? JOHN_3_TEACHINGS.chapter
         : [...JOHN_3_TEACHINGS.chapter.slice(0, 1), ...(JOHN_3_TEACHINGS.verses[Number(verse)] ?? [])],
-    };
-  }
-
-  if (book === 'John' && Number(chapter) === 1) {
-    return {
-      items: verse == null
-        ? JOHN_1_TEACHINGS.chapter
-        : [...JOHN_1_TEACHINGS.chapter.slice(0, 2), ...(JOHN_1_TEACHINGS.verses[Number(verse)] ?? [])],
+      itemSources: selectedNoteSources(JOHN_3_TEACHING_SOURCES, verse, 1),
     };
   }
 

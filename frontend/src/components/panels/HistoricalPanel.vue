@@ -1,24 +1,59 @@
 <template>
-  <aside class="panel-surface h-fit overflow-hidden xl:sticky xl:top-24">
-    <div class="border-b border-[var(--stroke)] px-4 py-4">
+  <aside
+    id="historical-context-panel"
+    class="panel-surface overflow-hidden"
+    :class="fullscreen ? 'mx-auto flex h-[calc(100dvh-2rem)] w-full max-w-none flex-col' : 'xl:flex xl:h-full xl:min-h-0 xl:flex-col'"
+  >
+    <div class="border-b border-[var(--stroke)] px-4 py-4 xl:flex-none">
       <div class="flex items-start justify-between gap-4">
         <div>
           <p class="text-xs font-semibold uppercase tracking-[0.26em] text-[var(--accent)]">Historical Context</p>
           <h2 class="mt-1.5 text-lg font-semibold text-slate-900">Background & Setting</h2>
         </div>
-        <span
-          v-if="historyStore.refreshing"
-          class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-slate-600"
-        >
-          Updating
-        </span>
+        <div class="flex shrink-0 items-center gap-2">
+          <span
+            v-if="historyStore.refreshing"
+            class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-slate-600"
+          >
+            Updating
+          </span>
+          <button
+            type="button"
+            class="soft-ring grid h-8 w-8 place-items-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-900 dark:hover:bg-rose-950/40 dark:hover:text-rose-200"
+            :aria-label="fullscreen ? 'Exit Historical Context full screen' : 'Open Historical Context full screen'"
+            aria-controls="historical-context-panel"
+            :aria-pressed="fullscreen"
+            :title="fullscreen ? 'Exit full screen' : 'Open full screen'"
+            @click="$emit('toggle-fullscreen')"
+          >
+            <svg v-if="!fullscreen" aria-hidden="true" viewBox="0 0 20 20" fill="none" class="h-5 w-5">
+              <path d="M7 3H4a1 1 0 0 0-1 1v3m10-4h3a1 1 0 0 1 1 1v3M3 13v3a1 1 0 0 0 1 1h3m10-4v3a1 1 0 0 1-1 1h-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <svg v-else aria-hidden="true" viewBox="0 0 20 20" fill="none" class="h-5 w-5">
+              <path d="M7 3v3a1 1 0 0 1-1 1H3m14 0h-3a1 1 0 0 1-1-1V3M3 13h3a1 1 0 0 1 1 1v3m10-4h-3a1 1 0 0 0-1 1v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="soft-ring grid h-8 w-8 place-items-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-900 dark:hover:bg-rose-950/40 dark:hover:text-rose-200"
+            aria-label="Collapse Historical Context"
+            aria-controls="historical-context-panel"
+            aria-expanded="true"
+            title="Collapse Historical Context"
+            @click="$emit('collapse')"
+          >
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" class="h-5 w-5">
+              <path d="m12 4-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
       </div>
       <p class="mt-2 text-sm leading-6 text-slate-500">
         Historical facts and contextual notes for the selected book, chapter, and verse.
       </p>
     </div>
 
-    <div class="max-h-[calc(100vh-10rem)] overflow-y-auto px-4 py-4">
+    <div class="reader-panel-scrollbar" :class="fullscreen ? 'min-h-0 flex-1 overflow-y-auto px-4 py-4' : 'overflow-y-auto px-4 py-4 xl:min-h-0 xl:flex-1'">
       <Transition name="content-swap" mode="out-in">
         <div :key="contentKey">
           <AppLoader v-if="historyStore.loading" message="Gathering historical insight..." />
@@ -33,15 +68,14 @@
             </button>
           </div>
           <EmptyState
-            v-else-if="!hasVerseSelected && !historyStore.items.length"
+            v-else-if="!hasVerseSelected && !historyStore.references.length && !historyStore.items.length"
             message="Select a verse to populate this context column."
           />
-          <EmptyState
-            v-else-if="!historyStore.items.length"
-            message="Historical insight will appear here when available."
-          />
-          <ul v-else class="space-y-2.5">
-            <li
+          <p v-else-if="!historyStore.references.length && !historyStore.items.length" class="rounded-xl border border-dashed border-[var(--stroke)] px-3.5 py-3 text-sm leading-6 text-slate-500" role="status">
+            No source-backed background records match this passage.
+          </p>
+          <div v-else class="space-y-2.5">
+            <div
               v-if="historyStore.error"
               class="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm leading-6 text-rose-950"
             >
@@ -55,15 +89,17 @@
                   Retry
                 </button>
               </div>
-            </li>
-            <li
+            </div>
+            <article
               v-for="(item, index) in historyStore.items"
-              :key="index"
-              class="rounded-xl bg-slate-50 px-3.5 py-3 text-sm leading-6 text-slate-600"
+              :key="`history-note-${index}`"
+              class="rounded-xl border border-[var(--stroke)] bg-white p-3.5 dark:bg-slate-950"
             >
-              {{ item }}
-            </li>
-          </ul>
+              <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">Background note</p>
+              <p class="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700 dark:text-slate-200">{{ item }}</p>
+              <SourceReferences v-if="historyStore.itemSources[index]?.length" class="mt-3" :references="historyStore.itemSources[index]" />
+            </article>
+          </div>
         </div>
       </Transition>
     </div>
@@ -78,11 +114,14 @@ import { useSelectionStore } from '../../stores/selectionStore';
 import AppLoader from '../common/AppLoader.vue';
 import AppError from '../common/AppError.vue';
 import EmptyState from '../common/EmptyState.vue';
+import SourceReferences from '../common/SourceReferences.vue';
 
 const historyStore = useHistoryStore();
+defineProps({ fullscreen: { type: Boolean, default: false } });
+defineEmits(['collapse', 'toggle-fullscreen']);
 const selectionStore = useSelectionStore();
 const { selectedBook, selectedChapter, selectedVerse, hasVerseSelected } = storeToRefs(selectionStore);
 const contentKey = computed(() =>
-  `${selectedBook.value}:${selectedChapter.value}:${selectedVerse.value ?? 'chapter'}:${historyStore.items.length}:${historyStore.loading}`
+  `${selectedBook.value}:${selectedChapter.value}:${selectedVerse.value ?? 'chapter'}:${historyStore.items.length}:${historyStore.references.length}:${historyStore.loading}`
 );
 </script>

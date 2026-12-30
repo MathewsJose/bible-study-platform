@@ -4,7 +4,6 @@ import { useBibleStore } from '../stores/bibleStore';
 import { useHistoryStore } from '../stores/historyStore';
 import { useTeachingsStore } from '../stores/teachingsStore';
 import { useSelectionStore } from '../stores/selectionStore';
-import { fetchStudyPayload } from '../services/studyService';
 
 let stopSelectionWatch = null;
 
@@ -25,51 +24,7 @@ export function useReaderData() {
   }));
 
   async function syncSelection(currentSelection, previousSelection = null) {
-    if (await syncStudySelection(currentSelection)) {
-      return;
-    }
-
     await syncSelectionFromSeparateEndpoints(currentSelection, previousSelection);
-  }
-
-  async function syncStudySelection(currentSelection) {
-    try {
-      const payload = await fetchStudyPayload(
-        currentSelection.book,
-        currentSelection.chapter,
-        currentSelection.verse,
-        currentSelection.language,
-        currentSelection.version
-      );
-
-      bibleStore.hydrateBibleContent(
-        payload.bible || {},
-        currentSelection.book,
-        currentSelection.chapter,
-        currentSelection.language,
-        currentSelection.version
-      );
-      historyStore.hydrateHistoricalData(
-        payload.history || {},
-        currentSelection.book,
-        currentSelection.chapter,
-        currentSelection.verse,
-        currentSelection.language,
-        currentSelection.version
-      );
-      teachingsStore.hydrateTeachingsData(
-        payload.teachings || {},
-        currentSelection.book,
-        currentSelection.chapter,
-        currentSelection.verse,
-        currentSelection.language,
-        currentSelection.version
-      );
-
-      return true;
-    } catch {
-      return false;
-    }
   }
 
   async function syncSelectionFromSeparateEndpoints(currentSelection, previousSelection = null) {
@@ -80,16 +35,7 @@ export function useReaderData() {
       currentSelection.language !== previousSelection.language ||
       currentSelection.version !== previousSelection.version;
 
-    if (isPassageChange) {
-      await bibleStore.loadBibleContent(
-        currentSelection.book,
-        currentSelection.chapter,
-        currentSelection.language,
-        currentSelection.version
-      );
-    }
-
-    await Promise.all([
+    const requests = [
       historyStore.loadHistoricalData(
         currentSelection.book,
         currentSelection.chapter,
@@ -104,7 +50,18 @@ export function useReaderData() {
         currentSelection.language,
         currentSelection.version
       ),
-    ]);
+    ];
+
+    if (isPassageChange) {
+      requests.unshift(bibleStore.loadBibleContent(
+        currentSelection.book,
+        currentSelection.chapter,
+        currentSelection.language,
+        currentSelection.version
+      ));
+    }
+
+    await Promise.all(requests);
   }
 
   async function ensureInitialData() {

@@ -1,0 +1,148 @@
+{
+  "info": {
+    "_postman_id": "bb242ab8-e356-4f48-a5a8-306b224f97de",
+    "name": "Knowledge Documents API",
+    "description": "Requests for the local Knowledge Documents service. Set base_url to the service URL. The RAG admin overview uses a bearer token from admin_token.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "admin_token",
+      "value": ""
+    },
+    {
+      "key": "execution_id",
+      "value": "PASTE_EXECUTION_ID_HERE"
+    }
+  ],
+  "item": [
+    {
+      "name": "Knowledge API",
+      "item": [
+        {
+          "name": "Search knowledge",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/knowledge/search?query=Word%20became%20flesh&source_type=bible_verse&book=John&chapter=1&limit=5",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "knowledge", "search"],
+              "query": [
+                {"key": "query", "value": "Word became flesh"},
+                {"key": "source_type", "value": "bible_verse"},
+                {"key": "book", "value": "John"},
+                {"key": "chapter", "value": "1"},
+                {"key": "limit", "value": "5"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Look up reference",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/knowledge/reference/John%201%3A14",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "knowledge", "reference", "John%201%3A14"]
+            }
+          }
+        },
+        {
+          "name": "Related knowledge",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/knowledge/related/John%201%3A14?depth=1&limit=25",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "knowledge", "related", "John%201%3A14"],
+              "query": [
+                {"key": "depth", "value": "1"},
+                {"key": "limit", "value": "25"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Retrieve",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"Why did Jesus become man?\",\n  \"profile\": \"research\",\n  \"filters\": {\n    \"source_types\": [\"bible_verse\", \"catechism\", \"church_father\"],\n    \"tradition\": \"catholic\"\n  },\n  \"top_k\": 10\n}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {"raw": "{{base_url}}/api/v1/knowledge/retrieve", "host": ["{{base_url}}"], "path": ["api", "v1", "knowledge", "retrieve"]}
+          }
+        },
+        {
+          "name": "Answer question",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"Why did Jesus become man?\",\n  \"profile\": \"ai_answer\",\n  \"filters\": {\n    \"source_types\": [\"catechism\", \"bible_verse\"],\n    \"tradition\": \"catholic\"\n  }\n}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {"raw": "{{base_url}}/api/v1/knowledge/answer", "host": ["{{base_url}}"], "path": ["api", "v1", "knowledge", "answer"]}
+          }
+        },
+        {
+          "name": "Run agent",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"input\": \"Explain why Jesus became man according to Scripture, Catechism, and the Fathers.\",\n  \"profile\": \"catholic_research\",\n  \"max_steps\": 8\n}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": {"raw": "{{base_url}}/api/v1/knowledge/agents/run", "host": ["{{base_url}}"], "path": ["api", "v1", "knowledge", "agents", "run"]}
+          }
+        },
+        {
+          "name": "Get agent execution (set execution_id)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{base_url}}/api/v1/knowledge/agents/executions/{{execution_id}}", "host": ["{{base_url}}"], "path": ["api", "v1", "knowledge", "agents", "executions", "{{execution_id}}"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Documents and Admin",
+      "item": [
+        {
+          "name": "List documents",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {"raw": "{{base_url}}/api/documents", "host": ["{{base_url}}"], "path": ["api", "documents"]}
+          }
+        },
+        {
+          "name": "RAG admin overview (bearer token required)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{"key": "token", "value": "{{admin_token}}", "type": "string"}]
+            },
+            "header": [],
+            "url": {"raw": "{{base_url}}/api/admin/rag/overview", "host": ["{{base_url}}"], "path": ["api", "admin", "rag", "overview"]}
+          }
+        }
+      ]
+    }
+  ]
+}

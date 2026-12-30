@@ -16,6 +16,7 @@ class MongoChurchTeachingRepository implements ChurchTeachingRepositoryInterface
         'details',
         'tradition',
         'references',
+        'sources',
         'language',
         'version',
     ];
@@ -85,7 +86,7 @@ class MongoChurchTeachingRepository implements ChurchTeachingRepositoryInterface
             summary: $model->summary,
             details: $model->details,
             tradition: $model->tradition ?? 'Catholic',
-            references: $model->references ?? [],
+            references: $model->sources ?: ($model->references ?? []),
             language: (string) $model->language,
             version: (string) $model->version
         );

@@ -11,6 +11,7 @@ use App\Application\Knowledge\Answering\DTOs\LLMCompletionRequest;
 use App\Application\Knowledge\Retrieval\Services\RetrievalEngine;
 use App\Application\Knowledge\Security\Contracts\AISecurityPolicyInterface;
 use App\Application\Knowledge\Security\Exceptions\AISecurityException;
+use App\Infrastructure\Observability\LangfuseTracer;
 
 final readonly class AnswerQuestionService
 {
@@ -22,6 +23,7 @@ final readonly class AnswerQuestionService
         private ResponseValidator $validator,
         private ConfidenceScorer $confidence,
         private AISecurityPolicyInterface $security,
+        private LangfuseTracer $tracing,
     ) {}
 
     /**
@@ -34,6 +36,17 @@ final readonly class AnswerQuestionService
         array $filters = [],
         array $history = [],
     ): AnswerData {
+        return $this->tracing->run('rag.answer', [
+            'rag.profile' => $profile ?? 'ai_answer',
+            'rag.has_history' => $history !== [],
+        ], fn (): AnswerData => $this->generateAnswer($question, $profile, $filters, $history));
+    }
+
+    /** @param array<string, mixed> $filters
+     *  @param list<array{role: string, content: string}> $history
+     */
+    private function generateAnswer(string $question, ?string $profile, array $filters, array $history): AnswerData
+    {
         $started = microtime(true);
         $timings = [];
         $security = $this->security->evaluateInput($question, ['surface' => 'answer']);

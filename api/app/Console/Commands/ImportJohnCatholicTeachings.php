@@ -10,7 +10,8 @@ class ImportJohnCatholicTeachings extends Command
 {
     protected $signature = 'teachings:import-john-catholic
         {--language=en : Language code to store}
-        {--bible-version=cpdv : Bible version key to store}
+        {--bible-version=drb : Bible version key to store}
+        {--chapter= : Import only this John chapter}
         {--fresh : Delete existing John teachings for this language/version before importing}';
 
     protected $description = 'Import Catholic chapter-level teachings for the Gospel of John with hidden source metadata.';
@@ -20,12 +21,23 @@ class ImportJohnCatholicTeachings extends Command
         $language = strtolower((string) $this->option('language'));
         $version = strtolower((string) $this->option('bible-version'));
         $teachings = $this->teachings($language, $version);
+        $chapter = $this->option('chapter') === null ? null : (int) $this->option('chapter');
+
+        if ($chapter !== null) {
+            $teachings = array_values(array_filter(
+                $teachings,
+                static fn (array $teaching): bool => $teaching['chapter'] === $chapter
+            ));
+        }
 
         if ($this->option('fresh')) {
-            $deleted = ChurchTeachingModel::where('book', 'john')
+            $query = ChurchTeachingModel::where('book', 'john')
                 ->where('language', $language)
-                ->where('version', $version)
-                ->delete();
+                ->where('version', $version);
+            if ($chapter !== null) {
+                $query->where('chapter', $chapter);
+            }
+            $deleted = $query->delete();
 
             $this->info("Deleted $deleted existing John Catholic teachings.");
         }
@@ -43,7 +55,7 @@ class ImportJohnCatholicTeachings extends Command
                     'summary' => $teaching['summary'],
                     'details' => $teaching['details'],
                     'tradition' => $teaching['tradition'],
-                    'references' => [],
+                    'references' => $teaching['references'] ?? [],
                     'sources' => $teaching['sources'],
                 ]
             );
@@ -61,7 +73,7 @@ class ImportJohnCatholicTeachings extends Command
     private function teachings(string $language, string $version): array
     {
         return [
-            $this->john(1, $language, $version, 'The eternal Word truly becomes flesh, revealing the Father and giving grace so that believers may become children of God.', 'Catholic teaching reads John 1 as a concentrated witness to Christ as the eternal Son, Creator, Light, and incarnate Word. The chapter supports the doctrines of the Trinity, the Incarnation, divine revelation, grace, and sacramental life beginning in the witness of John the Baptist.', ['CCC 241', 'CCC 291', 'CCC 454', 'CCC 461-463', 'Dei Verbum 2-4'], 'https://www.studylight.org/commentaries/eng/hcc/john-1.html'),
+            ...\App\Application\Teachings\Services\John1CatholicTeachingCatalog::records($language, $version),
             $this->john(2, $language, $version, 'At Cana Christ blesses marriage and manifests his glory; in the temple sign he points toward his death, resurrection, and the new worship centered on himself.', 'Catholic interpretation connects Cana with the dignity of marriage and Mary\'s maternal intercession. The cleansing of the temple and the saying about raising it in three days show that Christ himself fulfills the temple and reveals the Paschal Mystery.', ['CCC 486', 'CCC 547', 'CCC 583-586', 'CCC 1613'], 'https://www.studylight.org/commentaries/eng/hcc/john-2.html'),
             $this->john(3, $language, $version, 'Jesus teaches the necessity of rebirth by water and the Spirit, the Father\'s saving love, and faith in the lifted-up Son.', 'The Church reads the dialogue with Nicodemus as foundational for Baptism and life in grace. John 3 also joins faith, judgment, divine mercy, and moral response: salvation is God\'s gift in the Son, yet the human person must come to the light.', ['CCC 458', 'CCC 679', 'CCC 1215', 'CCC 1257'], 'https://www.studylight.org/commentaries/eng/hcc/john-3.html'),
             $this->john(4, $language, $version, 'Christ offers living water, reveals true worship in Spirit and truth, and opens the mission of salvation beyond ethnic and religious boundaries.', 'The Samaritan woman\'s encounter shows grace seeking the sinner and forming a witness. Catholic theology connects living water with the Holy Spirit, sees authentic worship fulfilled in Christ, and recognizes the Church\'s universal mission in the harvest imagery.', ['CCC 694', 'CCC 728', 'CCC 1179', 'CCC 849'], 'https://www.studylight.org/commentaries/eng/hcc/john-4.html'),

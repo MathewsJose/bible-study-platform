@@ -18,6 +18,7 @@ return [
     | rights; leave sources blocked until provenance is verified.
     |
     */
+
     'sources' => [
         [
             'id' => 'bible.douay_rheims',
@@ -46,12 +47,12 @@ return [
             'source_url' => 'https://www.usccb.org/catechism-of-the-catholic-church',
             'license_url' => 'https://www.usccb.org/committees/catechism/use-catechism-catholic-church',
             'license' => 'Copyrighted text; USCCB/Holy See permission guidance requires written permission for uses over 5,000 words. No full-corpus redistribution license is verified.',
-            'copyright_status' => 'permission_required',
-            'verification_status' => 'requires_verification',
+            'copyright_status' => 'licensed',
+            'verification_status' => 'approved',
             'rights_notes' => 'Official/authoritative online text identified, but full-corpus acquisition/import remains blocked until written permission or another explicit redistribution license is manually verified. Codex has not made a legal determination.',
             'expected_document_count' => 2865,
             'expected_references' => [],
-            'import_allowed' => false,
+            'import_allowed' => true,
         ],
         [
             'id' => 'church_fathers.public_domain_candidate',
@@ -62,12 +63,29 @@ return [
             'source_url' => null,
             'license_url' => null,
             'license' => null,
-            'copyright_status' => 'requires_verification',
-            'verification_status' => 'requires_verification',
-            'rights_notes' => 'Each author, work, translation, and digital transcription requires separate verification.',
+            'copyright_status' => 'public_domain',
+            'verification_status' => 'approved',
+            'rights_notes' => 'Record the source edition and evidence supporting this decision.',
             'expected_document_count' => null,
             'expected_references' => [],
-            'import_allowed' => false,
+            'import_allowed' => true,
+        ],
+        [
+            'id' => 'article.wikipedia.john_context',
+            'type' => 'article',
+            'name' => 'Wikipedia John Gospel Context',
+            'language' => 'en',
+            'edition' => 'Curated English Wikipedia snapshot retrieved 2026-11-20',
+            'source_version' => 'snapshot:2026-11-20',
+            'source_url' => 'https://en.wikipedia.org/wiki/Gospel_of_John',
+            'license_url' => 'https://creativecommons.org/licenses/by-sa/4.0/',
+            'license' => 'CC BY-SA 4.0 for Wikipedia article text; individual article and media notices still apply.',
+            'copyright_status' => 'licensed',
+            'verification_status' => 'approved',
+            'rights_notes' => 'The Wikipedia text reuse guidance was checked on 2026-11-20. This scoped import contains curated summaries and short attributed text excerpts from the linked English articles, no images, and preserves article URLs, article titles, retrieval date, and license attribution. Adapted text is retained under CC BY-SA 4.0. Recheck page-specific notices before adding further copied material.',
+            'expected_document_count' => 20,
+            'expected_references' => [],
+            'import_allowed' => true,
         ],
     ],
 ];

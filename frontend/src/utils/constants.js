@@ -17,7 +17,7 @@ const BOOK_DEFINITIONS = [
   ['Nehemiah', 13],
   ['Tobit', 14],
   ['Judith', 16],
-  ['Esther', 10],
+  ['Esther', 16],
   ['Job', 42],
   ['Psalms', 150],
   ['Proverbs', 31],
@@ -80,10 +80,21 @@ export const BOOK_METADATA = BOOK_DEFINITIONS.map(([name, chapters]) => ({
 }));
 
 export const BIBLE_BOOKS = BOOK_METADATA.map(({ name }) => name);
+const NEW_TESTAMENT_START = BIBLE_BOOKS.indexOf('Matthew');
+export const BIBLE_TESTAMENTS = [
+  {
+    label: 'Old Testament',
+    books: BIBLE_BOOKS.slice(0, NEW_TESTAMENT_START),
+  },
+  {
+    label: 'New Testament',
+    books: BIBLE_BOOKS.slice(NEW_TESTAMENT_START),
+  },
+];
 export const DEFAULT_BOOK = 'John';
 export const DEFAULT_CHAPTER = 3;
 export const DEFAULT_LANGUAGE = 'en';
-export const DEFAULT_VERSION = 'cpdv';
+export const DEFAULT_VERSION = 'drb';
 export const BIBLE_VERSION_OPTIONS = [
   {
     label: 'Catholic Public Domain Version',

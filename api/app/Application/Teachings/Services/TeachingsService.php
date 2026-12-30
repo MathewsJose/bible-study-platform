@@ -7,6 +7,7 @@ use App\Application\Knowledge\Contracts\KnowledgeServiceClientInterface;
 use App\Application\Knowledge\Enums\KnowledgeInterest;
 use App\Application\Knowledge\Services\KnowledgeSourceSelectionPolicy;
 use App\Application\Teachings\DTOs\ChurchTeachingDTO;
+use App\Domain\Teachings\Repositories\ChurchTeachingRepositoryInterface;
 use App\Infrastructure\Knowledge\Http\KnowledgeServiceException;
 use Illuminate\Support\Arr;
 
@@ -15,7 +16,8 @@ class TeachingsService
     public function __construct(
         private readonly KnowledgeServiceClientInterface $knowledge,
         private readonly ScriptureReferenceBuilder $references,
-        private readonly KnowledgeSourceSelectionPolicy $sourceSelection
+        private readonly KnowledgeSourceSelectionPolicy $sourceSelection,
+        private readonly ChurchTeachingRepositoryInterface $teachings
     ) {}
 
     public function getTeachings(
@@ -26,24 +28,84 @@ class TeachingsService
         ?int $verse = null
     ): ChurchTeachingDTO {
         $normalizedBook = $this->references->normalizedBook($book);
-        $payload = $this->buildPayload($this->retrieveDocuments($language, $book, $chapter, $verse));
+
+        if ($normalizedBook === 'john' && $chapter >= 1 && $chapter <= 21) {
+            // Local catalogs are the fast, reliable source for these bundled
+            // chapters. Avoid a database connection attempt before returning them.
+            $records = match ($chapter) {
+                1 => John1CatholicTeachingCatalog::records($language, 'drb'),
+                2 => John2CatholicTeachingCatalog::records($language, 'drb'),
+                3 => John3CatholicTeachingCatalog::records($language, 'drb'),
+                4 => John4CatholicTeachingCatalog::records($language, 'drb'),
+                5 => John5CatholicTeachingCatalog::records($language, 'drb'),
+                default => John6to21CatholicTeachingCatalog::records($chapter, $language, 'drb'),
+            };
+            $records = array_values(array_filter(
+                $records,
+                static fn (array $teaching): bool => $verse === null
+                    ? true
+                    : in_array((int) $teaching['verse'], [0, $verse], true)
+            ));
+
+            if ($records !== []) {
+                $items = array_map(
+                    static fn (array $teaching): string => (string) ($teaching['summary'] ?? $teaching['details'] ?? ''),
+                    $records
+                );
+                $itemSources = array_map(
+                    static fn (array $teaching): array => array_values(array_filter(
+                        (array) ($teaching['references'] ?? []),
+                        static fn (mixed $reference): bool => is_array($reference)
+                    )),
+                    $records
+                );
+                $referencesForResponse = array_merge(...$itemSources);
+                $first = $records[0];
+
+                return new ChurchTeachingDTO(
+                    book: $normalizedBook,
+                    chapter: $chapter,
+                    verse: $verse,
+                    teachings: [
+                        'summary' => $first['summary'] ?? null,
+                        'details' => $first['details'] ?? null,
+                        'tradition' => $first['tradition'] ?? 'Catholic',
+                        'references' => $referencesForResponse,
+                        'availability' => [
+                            'status' => 'available',
+                            'requested' => ['catholic_teaching'],
+                            'available' => ['catholic_teaching'],
+                            'unavailable' => [],
+                            'not_requested' => [],
+                            'failed' => [],
+                        ],
+                    ],
+                    items: array_values(array_filter($items, static fn (string $item): bool => trim($item) !== '')),
+                    itemSources: $itemSources
+                );
+            }
+        }
+
+        $payload = $this->buildPayload($this->retrieveDocuments($language, $version, $book, $chapter, $verse));
 
         return new ChurchTeachingDTO(
             book: $normalizedBook,
             chapter: $chapter,
             verse: $verse,
             teachings: $payload['teachings'],
-            items: $payload['items']
+            items: $payload['items'],
+            itemSources: array_map(static fn (array $reference): array => [$reference], $payload['teachings']['references'])
         );
     }
 
     /**
      * @return list<array<string, mixed>>
      */
-    public function retrieveDocuments(string $language, string $book, int $chapter, ?int $verse = null): array
+    public function retrieveDocuments(string $language, string $version, string $book, int $chapter, ?int $verse = null): array
     {
         try {
-            $result = $this->knowledge->retrieve($this->retrievalPayload($language, $book, $chapter, $verse));
+            $verseText = $verse === null ? null : $this->resolveVerseText($book, $chapter, $verse, $version);
+            $result = $this->knowledge->retrieve($this->retrievalPayload($language, $book, $chapter, $verse, $verseText));
         } catch (KnowledgeServiceException $exception) {
             if ($exception->statusCode === 404) {
                 return [];
@@ -52,25 +114,33 @@ class TeachingsService
             throw $exception;
         }
 
+        $sourceTypes = $this->sourceSelection->sourceTypesFor(KnowledgeInterest::Teachings);
+
         return array_values(array_filter(
             (array) Arr::get($result->data, 'context', []),
-            'is_array'
+            static fn (mixed $document): bool => is_array($document)
+                && in_array((string) ($document['source_type'] ?? ''), $sourceTypes, true)
         ));
     }
 
     /**
      * @return array<string, mixed>
      */
-    public function retrievalPayload(string $language, string $book, int $chapter, ?int $verse = null): array
+    public function retrievalPayload(string $language, string $book, int $chapter, ?int $verse = null, ?string $verseText = null): array
     {
         $reference = $verse === null
             ? $this->references->chapterReference($book, $chapter)
             : $this->references->verseReference($book, $chapter, $verse);
 
         return [
-            'query' => $reference.' Catholic teaching doctrine',
+            'query' => trim($reference.' '.($verseText ?? '').' Catholic teaching doctrine'),
             'filters' => [
-                'source_types' => $this->sourceSelection->sourceTypesFor(KnowledgeInterest::Teachings),
+                // Retrieve the selected Bible verse as a graph seed; discard it from
+                // the panel response after the Knowledge Service expands references.
+                'source_types' => [
+                    ...$this->sourceSelection->sourceTypesFor(KnowledgeInterest::Teachings),
+                    'bible_verse',
+                ],
                 'book' => $this->references->canonicalBook($book),
                 'chapter' => $chapter,
                 'language' => $language,
@@ -79,6 +149,37 @@ class TeachingsService
             'top_k' => 5,
             'context_limit' => 5,
         ];
+    }
+
+    private function resolveVerseText(string $book, int $chapter, int $verse, string $version): ?string
+    {
+        $reference = $this->references->verseReference($book, $chapter, $verse);
+
+        try {
+            $result = $this->knowledge->resolveReference($reference, [
+                'source_type' => 'bible_verse',
+                'translation' => $this->translation($version),
+            ]);
+        } catch (KnowledgeServiceException $exception) {
+            if ($exception->statusCode === 404) {
+                return null;
+            }
+
+            throw $exception;
+        }
+
+        $document = (array) Arr::get($result->data, 'document', []);
+        $text = trim((string) ($document['content'] ?? ''));
+
+        return $text === '' ? null : $text;
+    }
+
+    private function translation(string $version): string
+    {
+        return match (strtolower(str_replace('-', '_', $version))) {
+            'drb', 'douay', 'douay_rheims' => 'douay_rheims',
+            default => strtolower(str_replace('-', '_', $version)),
+        };
     }
 
     /**

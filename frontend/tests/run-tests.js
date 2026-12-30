@@ -18,6 +18,8 @@ import {
 } from '../src/services/sampleData.js';
 import { normalizeApiPayload } from '../src/services/apiContract.js';
 import { normalizeAnswerEnvelope, sourceTypeLabel } from '../src/services/knowledgeAlphaContract.js';
+import { normalizeKnowledgeDocument, referenceDisplay } from '../src/utils/knowledgeReferenceDisplay.js';
+import { resolveApiBaseUrl } from '../src/utils/apiBaseUrl.js';
 
 const tests = [];
 
@@ -31,13 +33,28 @@ test('book metadata exposes the full canon and chapter counts', () => {
   assert.equal(getChapterCount('Psalms'), 150);
   assert.equal(getChapterCount('Jude'), 1);
   assert.equal(DEFAULT_CHAPTER, 3);
-  assert.equal(DEFAULT_VERSION, 'cpdv');
+  assert.equal(DEFAULT_VERSION, 'drb');
 });
 
 test('chapter options are generated from the selected book metadata', () => {
   assert.deepEqual(getChapterOptions('Philemon'), [1]);
   assert.deepEqual(getChapterOptions('John').slice(0, 3), [1, 2, 3]);
   assert.equal(getChapterOptions('John').at(-1), 21);
+});
+
+test('API base URL supports explicit config and server rendered requests', () => {
+  assert.equal(
+    resolveApiBaseUrl({ configuredBaseUrl: 'https://api.example.test/v1', requestUrl: new URL('http://frontend.test:3000') }),
+    'https://api.example.test/v1'
+  );
+  assert.equal(
+    resolveApiBaseUrl({ requestUrl: new URL('http://localhost:3000/bible') }),
+    'http://localhost'
+  );
+  assert.equal(
+    resolveApiBaseUrl({ browserLocation: new URL('https://study.example.test:3000/') }),
+    'https://study.example.test'
+  );
 });
 
 test('book and chapter validation rejects invalid selections', () => {
@@ -250,6 +267,75 @@ test('alpha source labels keep source authority visible', () => {
   assert.equal(sourceTypeLabel('catechism'), 'Catechism');
   assert.equal(sourceTypeLabel('church_father'), 'Church Father');
   assert.equal(sourceTypeLabel('unknown'), 'Source');
+});
+
+test('knowledge source display unwraps the Core API reference envelope', () => {
+  const document = normalizeKnowledgeDocument({
+    request_id: 'request-1',
+    data: {
+      document: {
+        reference: 'CCC 456',
+        source_type: 'catechism',
+        source_name: 'Catechism of the Catholic Church',
+        content: 'The Word became flesh for us and for our salvation.',
+      },
+    },
+  });
+
+  assert.equal(document.reference, 'CCC 456');
+  assert.equal(document.content, 'The Word became flesh for us and for our salvation.');
+});
+
+test('knowledge source display pairs the source identity with its exact text', () => {
+  const display = referenceDisplay({
+    reference: 'John 1:14',
+    source_type: 'bible_verse',
+    source_name: 'Douay-Rheims Bible',
+    content: 'And the Word was made flesh.',
+  });
+
+  assert.equal(display.reference, 'John 1:14');
+  assert.equal(display.sourceLabel, 'Bible · Douay-Rheims Bible');
+  assert.equal(display.textAvailable, true);
+  assert.equal(display.content, 'And the Word was made flesh.');
+});
+
+test('knowledge source display exposes only secure attributed article links', () => {
+  const display = referenceDisplay({
+    reference: 'John 2:1-11 [geographical]',
+    source_type: 'article',
+    source_name: 'Wikipedia',
+    content: 'Cana is in Galilee. Source text from Wikipedia: “Several villages are possible candidates.”',
+    metadata: {
+      source_article_title: 'Wedding at Cana',
+      source_url: 'https://en.wikipedia.org/wiki/Wedding_at_Cana',
+    },
+  });
+  const unsafe = referenceDisplay({
+    source_type: 'article',
+    source_name: 'Wikipedia',
+    metadata: { source_url: 'javascript:alert(1)' },
+  });
+
+  assert.equal(display.sourceUrl, 'https://en.wikipedia.org/wiki/Wedding_at_Cana');
+  assert.equal(display.sourceArticleTitle, 'Wedding at Cana');
+  assert.equal(unsafe.sourceUrl, '');
+});
+
+test('knowledge source display marks missing source text or identity unavailable', () => {
+  const display = referenceDisplay({
+    reference: 'CCC 9999',
+    source_type: 'catechism',
+    source_name: 'Catechism of the Catholic Church',
+    content: '   ',
+  }, 'CCC 9999');
+  const missing = referenceDisplay(null, 'Unknown reference');
+
+  assert.equal(display.sourceAvailable, true);
+  assert.equal(display.textAvailable, false);
+  assert.equal(missing.reference, 'Unknown reference');
+  assert.equal(missing.sourceLabel, 'Source unavailable');
+  assert.equal(missing.textAvailable, false);
 });
 
 let failures = 0;

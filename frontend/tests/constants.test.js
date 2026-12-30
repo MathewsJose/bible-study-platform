@@ -17,7 +17,7 @@ test('book metadata exposes the full canon and chapter counts', () => {
   assert.equal(getChapterCount('Psalms'), 150);
   assert.equal(getChapterCount('Jude'), 1);
   assert.equal(DEFAULT_CHAPTER, 3);
-  assert.equal(DEFAULT_VERSION, 'cpdv');
+  assert.equal(DEFAULT_VERSION, 'drb');
 });
 
 test('chapter options are generated from the selected book metadata', () => {

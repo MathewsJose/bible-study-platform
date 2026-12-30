@@ -39,7 +39,7 @@
         </div>
 
         <div class="grid gap-6 p-4 sm:grid-cols-[1.3fr_0.9fr] sm:p-5">
-          <div class="space-y-5">
+          <div class="max-h-[65vh] space-y-5 overflow-y-auto pr-1">
             <section
               v-for="group in visibleGroups"
               :key="group.key"
@@ -53,20 +53,34 @@
               </div>
 
               <div v-if="group.items.length" class="space-y-2">
-                <button
+                <article
                   v-for="item in group.items"
                   :key="item.id"
-                  type="button"
-                  class="soft-ring block w-full rounded-2xl border border-transparent bg-white px-4 py-3 text-left transition hover:-translate-y-0.5 hover:border-[var(--stroke)] hover:shadow-sm dark:bg-slate-900/80 dark:hover:border-slate-800"
-                  @click="handleResult(item)"
+                  class="rounded-2xl border border-[var(--stroke)] bg-white p-3 dark:bg-slate-900/80"
                 >
-                  <p class="font-semibold text-slate-900 dark:text-slate-100">
-                    <HighlightedText :text="item.title" :query="uiStore.searchQuery" />
-                  </p>
-                  <p class="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">
-                    <HighlightedText :text="item.subtitle" :query="uiStore.searchQuery" />
-                  </p>
-                </button>
+                  <button
+                    type="button"
+                    class="soft-ring block w-full rounded-xl px-1 py-1 text-left transition hover:text-[var(--accent)]"
+                    @click="handleResult(item)"
+                  >
+                    <p class="font-semibold text-slate-900 dark:text-slate-100">
+                      <HighlightedText :text="item.title" :query="uiStore.searchQuery" />
+                    </p>
+                    <p v-if="item.subtitle" class="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">
+                      <HighlightedText :text="item.subtitle" :query="uiStore.searchQuery" />
+                    </p>
+                  </button>
+                  <div v-if="item.source" class="mt-3">
+                    <KnowledgeReferenceCard :reference="item.source.reference" :source="item.source" />
+                  </div>
+                  <div v-else-if="item.sourceReferences?.length" class="mt-3 space-y-2">
+                    <KnowledgeReferenceCard
+                      v-for="reference in item.sourceReferences"
+                      :key="reference"
+                      :reference="reference"
+                    />
+                  </div>
+                </article>
               </div>
 
               <div v-else class="rounded-2xl border border-dashed border-[var(--stroke)] px-4 py-5 text-sm text-slate-500 dark:text-slate-400">
@@ -108,6 +122,7 @@ import { useSelectionStore } from '../../stores/selectionStore';
 import { useUiStore } from '../../stores/uiStore';
 import { STUDY_TOPICS } from '../../utils/searchCatalog';
 import HighlightedText from '../common/HighlightedText.vue';
+import KnowledgeReferenceCard from '../common/KnowledgeReferenceCard.vue';
 
 const router = useRouter();
 const bibleStore = useBibleStore();
@@ -134,7 +149,14 @@ const verseResults = computed(() => {
       id: `verse-${verse.verse}`,
       group: 'verses',
       title: `${selectionStore.selectedBook} ${selectionStore.selectedChapter}:${verse.verse}`,
-      subtitle: verse.text,
+      subtitle: '',
+      source: bibleStore.sampleMode ? null : {
+        reference: `${selectionStore.selectedBook} ${selectionStore.selectedChapter}:${verse.verse}`,
+        source_type: bibleStore.sourceType,
+        source_name: bibleStore.sourceName,
+        content: verse.text,
+      },
+      sourceReferences: bibleStore.sampleMode ? [`${selectionStore.selectedBook} ${selectionStore.selectedChapter}:${verse.verse}`] : [],
       action: () => {
         selectionStore.setVerse(verse.verse);
         uiStore.closeSearch();
@@ -159,6 +181,7 @@ const topicResults = computed(() => {
       group: 'topics',
       title: topic.title,
       subtitle: topic.description,
+      sourceReferences: topic.references.map(formatScriptureReference).filter(Boolean),
       action: () => {
         const reference = topic.references[0];
         selectionStore.setSelection(reference);
@@ -174,6 +197,7 @@ const referenceResults = computed(() => {
       id: 'current-reference',
       title: `Current: ${selectionStore.currentReference}`,
       subtitle: 'Resume your current reading context',
+      sourceReferences: [selectionStore.currentReference],
       payload: {
         book: selectionStore.selectedBook,
         chapter: selectionStore.selectedChapter,
@@ -184,6 +208,7 @@ const referenceResults = computed(() => {
       id: `bookmark-${bookmark.book}-${bookmark.chapter}-${bookmark.verse}`,
       title: `${bookmark.book} ${bookmark.chapter}:${bookmark.verse}`,
       subtitle: 'Saved bookmark',
+      sourceReferences: [`${bookmark.book} ${bookmark.chapter}:${bookmark.verse}`],
       payload: bookmark,
     })),
   ];
@@ -224,6 +249,19 @@ const visibleGroups = computed(() => {
 
 function handleResult(item) {
   item.action();
+}
+
+function formatScriptureReference(reference) {
+  if (typeof reference === 'string') {
+    return reference.trim();
+  }
+
+  if (!reference || typeof reference !== 'object' || !reference.book || !reference.chapter) {
+    return '';
+  }
+
+  const verse = reference.verse == null ? '' : `:${reference.verse}`;
+  return `${reference.book} ${reference.chapter}${verse}`;
 }
 
 watch(() => uiStore.searchOpen, async (open) => {
